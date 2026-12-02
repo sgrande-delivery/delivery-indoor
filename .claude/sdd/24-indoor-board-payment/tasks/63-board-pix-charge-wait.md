@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** 01 ([#61](https://github.com/sgrande-delivery/delivery-indoor/issues/61)), 02 ([#62](https://github.com/sgrande-delivery/delivery-indoor/issues/62)); #22 — linha 02 ([#47](https://github.com/sgrande-delivery/delivery-indoor/issues/47), nome de quem pede); #23 — linhas 01 ([#53](https://github.com/sgrande-delivery/delivery-indoor/issues/53)), 06 ([#58](https://github.com/sgrande-delivery/delivery-indoor/issues/58)) e 07 ([#59](https://github.com/sgrande-delivery/delivery-indoor/issues/59))
-**Status:** executada
+**Status:** shipped
 **Alinhado a #23 (#58, #59, #60) (2026-11-23):** a rota é `/board/payment` (#59); o listener segue o contrato de consumidor do `useBoardSocket()` e relê a conta pela lista única da #58 (decisão 9); o "Chamar garçom" da confirmação é o `ConnectedWaiterCallButton` da #59 com `variant="ghost"`; e a premissa da decisão 10 ("e o garçom foi avisado") foi medida no `delivery-admin`, com o mesmo default do encerramento da #60.
 
 ## Objetivo
