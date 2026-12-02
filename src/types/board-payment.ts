@@ -57,3 +57,57 @@ export interface BoardPaymentOptions {
   channels: PaymentChannelCapability[];
   unavailable_channels: UnavailablePaymentChannel[];
 }
+
+export type BoardChargeStatus = 'pending' | 'paid' | 'refused' | 'expired' | 'canceled';
+
+export type BoardChargeRefusalReason =
+  | 'declined'
+  | 'invalid_card_data'
+  | 'card_not_accepted'
+  | 'not_authorized'
+  | 'unavailable'
+  | 'temporarily_unavailable'
+  | 'unknown';
+
+export interface BoardChargePix {
+  copy_paste: string;
+  qr_code_base64: string | null;
+}
+
+/** `GET /boardMovements/{id}/charges/{chargeId}` — delivery-api#1636/#1763. Valores em centavos. */
+export interface BoardCharge {
+  id: string;
+  /** Valor desconhecido passa intacto (RN-10 da #66) e é relido. */
+  status: BoardChargeStatus | string;
+  amount: Cents;
+  expires_at: string | null;
+  refusal_reason: BoardChargeRefusalReason | string | null;
+  pix?: BoardChargePix;
+  redirect_url?: string;
+}
+
+/** O 201 de `POST /charges`: o objeto, mais o que só sai na criação. */
+export interface CreatedBoardCharge extends BoardCharge {
+  amount_pending: Cents;
+  cancel_token: string;
+}
+
+export type ChargeInstrument =
+  | { kind: 'pix'; channel: 'pix' }
+  | { kind: 'card'; channel: PaymentChannel; token: string; brand?: string }
+  | { kind: 'wallet'; channel: PaymentChannel; token?: string };
+
+export interface CreateBoardChargeBody {
+  amount: Cents;
+  split_mode: SplitMode;
+  person: string;
+  instrument: ChargeInstrument;
+}
+
+/** `board.charge_updated` — delivery-socket-api#66 revisada. */
+export interface BoardChargeUpdatedPayload {
+  charge_id: string;
+  status: BoardChargeStatus | string;
+  amount: Cents;
+  expires_at: string | null;
+}

@@ -8,12 +8,14 @@ import { IconButton } from '@/components/ui';
 import ConnectedWaiterCallButton from '@/components/waiter/ConnectedWaiterCallButton';
 import { useIsOffline } from '@/providers/connectivity/ConnectivityProvider';
 import { formatCents } from '@/helpers/money';
+import { useBoardCharge } from '@/providers/board-charge';
 import { BOARD_ROUTE } from '@/routes/app-routes';
 import { typographyTokens } from '@/theme';
 import BoardPaymentContent from './BoardPaymentContent';
 import BoardPaymentFooter from './BoardPaymentFooter';
 import { boardPaymentCopy } from './board-payment-copy';
 import { boardPaymentMetrics } from './board-payment-metrics';
+import PhoneChargeStep from './steps/PhoneChargeStep';
 import { usePaymentPlacement } from './use-payment-placement';
 import { useBoardPaymentScreen } from './use-board-payment-screen';
 
@@ -82,18 +84,24 @@ const Footer = styled('footer')(({ theme }) => ({
  * O pagamento no celular: página cheia em `/board/payment`, sem a navegação inferior (o rodapé é da página). No shell
  * de tablet ela fica escondida por CSS — o primeiro paint do tablet não pode piscar a forma do celular —, e o erro de
  * rota só é montado fora dele, porque o `RouteErrorState` abriria a sobreposição do tablet por cima da folha. O cabeçalho
- * com a seta fica acima do erro: a navegação inferior não existe nesta rota, e a seta é a saída para a conta.
+ * com a seta fica acima do erro: a navegação inferior não existe nesta rota, e a seta é a saída para a conta. Com uma
+ * cobrança em andamento a página inteira é o passo dela (`PhoneChargeStep`), e não o formulário.
  */
 const BoardPaymentPage: React.FC = () => {
   const screen = useBoardPaymentScreen();
   const isOffline = useIsOffline();
   const { isPhone } = usePaymentPlacement();
+  const { attempt } = useBoardCharge();
   const isForm = screen.state === 'form';
 
   const remaining =
     screen.remaining !== null && (screen.state === 'form' || screen.state === 'no-online-payment')
       ? formatCents(screen.remaining)
       : null;
+
+  if (attempt !== null) {
+    return <PhoneChargeStep />;
+  }
 
   return (
     <Root>
@@ -130,7 +138,11 @@ const BoardPaymentPage: React.FC = () => {
       )}
       {(isOffline || isForm) && (
         <Footer>
-          <BoardPaymentFooter options={isForm ? screen.options : undefined} />
+          <BoardPaymentFooter
+            placement="page"
+            options={isForm ? screen.options : undefined}
+            methods={isForm ? screen.methods : undefined}
+          />
         </Footer>
       )}
     </Root>

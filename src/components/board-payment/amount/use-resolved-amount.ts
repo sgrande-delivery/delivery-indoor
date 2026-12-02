@@ -21,9 +21,11 @@ export interface ResolvedAmountState {
   people: { people: number; fromServer: boolean };
 }
 
-/** A escolha do provider contra a leitura de `payment-options`: nada é guardado, e a releitura da conta vale sozinha (RN-01). */
-export function useResolvedAmount(options: BoardPaymentOptions): ResolvedAmountState {
-  const { amountChoice } = useBoardPayment();
+/**
+ * A escolha contra a leitura de `payment-options`, sem React: é o que o CTA chama de novo com o saldo relido antes de
+ * criar a cobrança (RN-01).
+ */
+export function computeResolvedAmount(amountChoice: AmountChoice, options: BoardPaymentOptions): ResolvedAmountState {
   const remaining = remainingCents(options);
   const fromPax = splitPeopleFor(options.pax);
   // o `pax` do servidor passa de 20, mas o que o cliente escolhe fica na faixa do stepper
@@ -35,4 +37,11 @@ export function useResolvedAmount(options: BoardPaymentOptions): ResolvedAmountS
   const choice: AmountChoice = amountChoice.mode === 'equal' ? { mode: 'equal', people: people.people } : amountChoice;
 
   return { choice, resolved: resolveAmount(choice, remaining), remaining, people };
+}
+
+/** A escolha do provider contra a leitura de `payment-options`: nada é guardado, e a releitura da conta vale sozinha (RN-01). */
+export function useResolvedAmount(options: BoardPaymentOptions): ResolvedAmountState {
+  const { amountChoice } = useBoardPayment();
+
+  return computeResolvedAmount(amountChoice, options);
 }

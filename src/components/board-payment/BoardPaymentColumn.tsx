@@ -3,9 +3,11 @@
 import React from 'react';
 import { styled } from '@mui/material/styles';
 import { boardMetrics } from '@/components/board/board-metrics';
+import { useBoardCharge } from '@/providers/board-charge';
 import { useIsOffline } from '@/providers/connectivity/ConnectivityProvider';
 import BoardPaymentContent from './BoardPaymentContent';
 import BoardPaymentFooter from './BoardPaymentFooter';
+import PendingChargeNotice from './steps/PendingChargeNotice';
 import { boardPaymentMetrics } from './board-payment-metrics';
 import { useBoardPaymentScreen } from './use-board-payment-screen';
 import { usePaymentPlacement } from './use-payment-placement';
@@ -28,6 +30,7 @@ const FooterSlot = styled('div')({
 const ColumnCard: React.FC = () => {
   const screen = useBoardPaymentScreen();
   const isOffline = useIsOffline();
+  const { attempt } = useBoardCharge();
 
   // quem diz "conta paga" em paisagem é o encerramento da conta, que troca a coluna quando a movimentação relida o traz
   if (screen.state === 'paid') {
@@ -36,10 +39,14 @@ const ColumnCard: React.FC = () => {
 
   return (
     <Card>
-      <BoardPaymentContent placement="column" screen={screen} />
-      {isOffline && (
+      {attempt === null ? <BoardPaymentContent placement="column" screen={screen} /> : <PendingChargeNotice />}
+      {attempt === null && (isOffline || screen.state === 'form') && (
         <FooterSlot>
-          <BoardPaymentFooter />
+          <BoardPaymentFooter
+            placement="column"
+            options={screen.state === 'form' ? screen.options : undefined}
+            methods={screen.state === 'form' ? screen.methods : undefined}
+          />
         </FooterSlot>
       )}
     </Card>

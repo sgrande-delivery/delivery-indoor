@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** 01 ([#61](https://github.com/sgrande-delivery/delivery-indoor/issues/61)), 02 ([#62](https://github.com/sgrande-delivery/delivery-indoor/issues/62)); #22 — linha 02 ([#47](https://github.com/sgrande-delivery/delivery-indoor/issues/47), nome de quem pede); #23 — linhas 01 ([#53](https://github.com/sgrande-delivery/delivery-indoor/issues/53)), 06 ([#58](https://github.com/sgrande-delivery/delivery-indoor/issues/58)) e 07 ([#59](https://github.com/sgrande-delivery/delivery-indoor/issues/59))
-**Status:** pendente
+**Status:** executada
 **Alinhado a #23 (#58, #59, #60) (2026-11-23):** a rota é `/board/payment` (#59); o listener segue o contrato de consumidor do `useBoardSocket()` e relê a conta pela lista única da #58 (decisão 9); o "Chamar garçom" da confirmação é o `ConnectedWaiterCallButton` da #59 com `variant="ghost"`; e a premissa da decisão 10 ("e o garçom foi avisado") foi medida no `delivery-admin`, com o mesmo default do encerramento da #60.
 
 ## Objetivo
@@ -515,6 +515,177 @@ As fixtures:
 - **Corrigir o `PixPanel/README.md`** do design system (RN-08): follow-up, fora da pasta da #24.
 - **Comprovante e nota fiscal:** fora do escopo da spec (a #1466 é do PDV).
 
+## Implementação
+
+**Concluída em:** 2026-12-02 (código e checagens estáticas; falta o roteiro no navegador, que o orquestrador faz)
+
+### Camadas tocadas
+
+- **Tipos:** `src/types/board-payment.ts` (cobrança, motivo da recusa, `ChargeInstrument`, corpo do `POST`, payload do evento).
+- **Serviço:** `src/services/board-charge.ts` (`boardChargeQueryKey`, `createBoardCharge`, `fetchBoardCharge`, `cancelBoardCharge`, guardas, `toCachedCharge`, `isChargeKeyReusable`, `readRetryAfterMs`, `classifyCancelFailure`).
+- **Máquina:** `src/providers/board-charge/` (`charge-attempt.ts`, `charge-idempotency.ts`, `BoardChargeProvider.tsx`, `use-board-charge-query.ts`, `use-board-charge-events.ts`, `use-charge-safety-net.ts`, `charge-messages.ts`, `index.ts`); `src/App.tsx` (`BoardChargeProvider` dentro do `BoardPaymentProvider`, e o `PaymentStepHost` ao lado do `AppShell`).
+- **Estado do valor (da 02):** `BoardPaymentProvider` (`amountAttemptCount`, no lugar do booleano), `AmountChoiceSection` (foco no campo), `use-resolved-amount.ts` (`computeResolvedAmount` puro).
+- **Nome de quem paga:** `PersonNameDialog` e `PersonNameForm` (modo `pay`), `use-payer-name.tsx`.
+- **Peças do Pix:** `pix/` (`pix-metrics`, `pix-copy`, `format-countdown`, `use-countdown`, `PixExpiryPill`, `PixQrCard`, `PixCopyButton`, `PixHowToPay`, `PixHowToPayStep`, `PixSpinner`, `PixWaitingNote`, `PixWaitingPhone`, `PixWaitingFullScreen`, `PixWaitingPanel`, `PixCodePending`, `PixExpired`); `src/hooks/use-copy-to-clipboard.ts`.
+- **Lugar e aviso:** `steps/` (`charge-step.ts`, `StepFrame`, `ChargeStepContent`, `PhoneChargeStep`, `PaymentFullScreen`, `PaymentPanel`, `PaymentStepHost`, `PendingChargeNotice`, `SwitchMethodButton`); `BoardPaymentPage`, `BoardPaymentSheet`, `BoardPaymentColumn` e `BoardPaymentRoute` ceder o lugar.
+- **Desfechos:** `outcome/` (`PaymentConfirmed`, `ChargeRefused`, `OutcomeHeading`, `OutcomeActions`, `ReceiptRow`, `RemainingValue`, `refusal-copy`, `outcome-copy`, `outcome-metrics`).
+- **CTA:** `cta/` (`payment-cta.ts`, `PaymentCta.tsx`, `use-start-charge.ts`); `BoardPaymentFooter` monta o CTA no lugar dele.
+- **Garçom:** `ConnectedWaiterCallButton` sem alteração (a confirmação usa o `neutral`, o default).
+
+### Contratos consumidos
+
+- `POST /boardMovements/{id}/charges`, com `Idempotency-Key`, corpo `{ amount, split_mode, person, instrument: { kind: 'pix', channel: 'pix' } }`. A resposta é lida e validada (`id`, `status`, `amount` inteiro, `cancel_token`); o 201 é semeado no cache **sem** `cancel_token` e sem `amount_pending`.
+- `GET /boardMovements/{id}/charges/{chargeId}` e `POST …/cancel` com `{ cancel_token }` (200 e 202; 409 `board_charge_already_paid`, 403, 404, 422, 429 pela tabela da decisão 11).
+- Socket `/board`, `board.charge_updated` `{ charge_id, status, amount, expires_at }`, pelo `useBoardSocket()` da #58. Nenhum `SocketStore` novo, nenhum `subscribe_channel`.
+- `payment-options` (releitura com `staleTime: 0` antes do `POST` e depois do `paid`).
+- Nada foi medido contra a api real: ela não implementa as rotas ainda. Nenhuma divergência entre as duas specs foi encontrada.
+
+### Variáveis de ambiente novas
+
+- Nenhuma.
+
+### Decisões que tomei por conta própria
+
+1. **A decisão aberta pela 02 (repetir a tentativa bloqueada):** escolhi **levar o foco ao campo**, como a #43 faz. O provider conta tentativas (`amountAttemptCount`, `isAmountAttempted` virou derivado dele) e a `AmountChoiceSection` foca o campo a cada tentativa nova; a montagem não conta, para o giro do tablet não abrir o teclado. A região viva continua anunciando só na primeira tentativa e quando o texto muda.
+2. **`start` devolve um resultado** (`created`, `invalid`, `balance_changed`, `failed`) em vez de `Promise<void>`, e recebe `person`, `shownAmount` e `resolve`. A validação do valor e o nome ficam no CTA (passos 1 e 2 da decisão 3), a releitura e o `POST` ficam no provider (3 e 4), e os toasts ficam em `useStartCharge`. O `resolve` é a escolha do cliente resolvida de novo contra o saldo relido (`computeResolvedAmount`).
+3. **`applyChargeStatus(attempt, status, now)` sem `source`** (a origem não muda nenhuma regra) e **`nextIdempotencyKey(previous, content)`** com o desfecho dentro do registro (`pending | unresolved | settled`), não como terceiro argumento.
+4. **Criação por `async` direto, não por `useMutation`.** O CTA offline já nem habilita, e a trava contra o duplo toque é um `ref` mais o `loading` do botão. O 409 em voo espera o `Retry-After` (teto de 5 s, 1 s sem o cabeçalho) e repete uma vez, com a mesma chave. `InvalidBoardChargeError` (201 fora do contrato) conta como "pode ter nascido" e reaproveita a chave.
+5. **Intervalos do Pix sem código:** 2, 4, 8 e 16 s **entre** as leituras, depois de cada leitura terminar. A contagem em zero relê em +0, +5, +15 e +30 s.
+6. **Leitura extra na criação:** a troca de chave da query faz uma leitura logo depois do 201 (o TanStack ignora o `refetchOnMount: false` na troca de chave com dado velho). É inofensiva, e dá ao Pix sem código a chance de já vir no `GET`.
+7. **"Falta pagar na mesa" mostra skeleton** enquanto `payment-options` está em `isFetching` (ou ainda sem dado). Se a leitura falha e não há dado, a linha mostra "—". Não comparo `dataUpdatedAt` com o momento do `paid`.
+8. **Quem fecha a espera:** fechar uma espera **pendente** só oculta (`isViewOpen: false`). Fechar um **desfecho** (confirmação, recusa, expiração) encerra a tentativa. Um desfecho que chega com a espera fechada **reabre** a espera, se o cliente está na conta (ou em `/board/payment`), porque não há outro jeito de ele saber. Sair do lugar em que a espera aparece a fecha sem cancelar. Isso mora no `PaymentStepHost`.
+9. **Lugar do celular:** a própria página de `/board/payment` troca o conteúdo (`PhoneChargeStep`). Como a página fica escondida por CSS no tablet, o DOM do passo do celular também existe, escondido, nele. O `PaymentStepHost` só monta os portais dos tablets (tela cheia em pé, `Overlay` deitado), depois da hidratação.
+10. **`PaymentFullScreen` com `aria-label`** ("Pagar com Pix") em vez de `aria-labelledby`: a confirmação não tem cabeçalho, e o título dela é o `h1` do desfecho. O painel de 540 deitado usa o `header` do `Overlay`. No tablet deitado, o `Overlay` vira `Sheet` abaixo de 1024 (comportamento do primitivo).
+11. **Sem `qr_code_base64`** o cartão mostra "Este Pix veio sem QR. Use o código copia e cola." (**derivada**), e o botão de copiar segue na tela.
+12. **Nomes de botão vs. canvas:** o canvas chama de `ghost` os botões **com borda** ("Copiar código em vez do QR", "Copiar código", "Trocar forma", "Chamar garçom"); no DS isso é `neutral`, e usei `neutral` em todos (a variante `ghost` do `WaiterCallButton` que a task pedia **não foi criada**, por decisão do dev no review). "Trocar forma de pagamento" (texto) é o `ghost` do DS.
+13. **Pílula de expiração e selos** usam `toneOnCard.badge.open` (amarelo), `paidTile` (verde) e `expiredPill` (vermelho), não hex. O spinner usa `primary.main` (o canvas usa a marca; o `info` do README não existe como token no tema).
+14. **Cartão e carteiras:** `paymentCtaFor` devolve `null` para eles, e o rodapé fica sem CTA. `paymentCtaForChannel` serve às telas de desfecho, que partem da tentativa e não do formulário.
+15. **"Gerar outro" e "Tentar de novo"** chamam `start` com a tentativa terminal ainda de pé (o provider a substitui), para a tela não piscar o formulário. Se o saldo mudou ou o valor deixou de valer, a tentativa é encerrada, o formulário volta com o valor novo, e o toast "A conta mudou…" avisa.
+16. **Toasts do cancelamento** além da copy da task: "Não conseguimos cancelar o Pix agora." com "Tentar de novo" (429, 5xx, rede), e a variante sem hora quando a cobrança não tem `expires_at` (**derivadas**).
+17. **Dedupe do evento:** guarda `(charge_id, status)` e os `charge_id` terminais já vistos, limpos ao trocar de mesa e a cada 200 entradas. Um `pending` próprio que chegue antes do 201 cai no ramo "outra cobrança" e só invalida `payment-options`; a leitura com teto cobre.
+
+### Correções do review e do navegador
+
+- **Toasts do pagamento ancorados no pé** (`providers/board-charge/payment-toast.ts`): o `BoardPaymentFooter` (celular, folha e coluna) e o pé do `StepFrame` (celular na espera, tela cheia, `Overlay`) registram a âncora, e todo toast do fluxo (cópia, falha ao gerar, saldo mudou, cancelamento, `canceled` do servidor) usa a visível. Os que vêm logo depois de encerrar a tentativa esperam o commit (`setTimeout 0`), porque o pé muda nele.
+- **Resposta do cancelamento depois do terminal:** o `dismiss()`, o toast de falha e os ramos `rejected` e `not_found` só valem se a tentativa ainda é a mesma e continua pendente. Um `paid` que chegou com o pedido em voo não é apagado.
+- **"Trocar forma" com Pix já encerrado** (expirado, recusado) só encerra a tentativa, sem `POST /cancel`.
+- **Cópia que falha:** o código aparece num campo selecionável (`PixCopyCode`) acima do botão, e o toast aponta para ele. O `textarea` de reserva entra no diálogo de quem copiou.
+- **Sem piscar o formulário:** "Ver a conta da mesa" e o fechar da espera navegam com `replace` e só encerram a tentativa quando a rota de pagamento sai (`use-leave-to-board.ts`, resolvido pelo `PaymentStepHost`).
+- **Recusa:** com a leitura em curso e o motivo ainda nulo, título e frase são skeleton.
+- **CTA offline:** o `PaymentCta` fica montado e desabilitado (o diálogo de nome não desmonta), e a frase de offline vem abaixo dele.
+- **`start` devolve `ignored`** quando há criação em voo ou tentativa pendente, e a tela não mostra toast.
+- **Contagem:** o resto é lido do relógio a cada render, e um aviso no instante do vencimento força o render do zero. A pílula não mostra mais "00:01" depois do `expires_at`. Os tiques seguem a cada 1 s a partir da montagem, sem alinhar ao segundo do relógio (o texto pode estar até 1 s atrás); não alinhei.
+- Nits: literais para métricas, guard no lugar do `as`, comentários sem número de task, `role="status"` só no texto de `PixCodePending`, métricas sem uso removidas.
+- **Copy derivada nova ou mudada:** toast "Não foi possível copiar. Selecione o código na tela e copie à mão." (mudou), rótulo acessível do campo "Código Pix copia e cola" (novo), "Chamar garçom" sem moldura de marca (neutro, como o canvas).
+- **Sem criação pausada offline:** `start` recusa na hora com `!onlineManager.isOnline()` (resultado `failed`, com o toast de falha), a releitura do saldo usa `networkMode: 'always'` e o confirmar do `PersonNameDialog` no modo `pay` fica desabilitado offline. O `PaymentCta` não passa do `startCharge` com a rede caída, porque o `start` o recusa.
+- **Campo do código no `Overlay` deitado:** o `PixCopyButton` aceita `onCopyResult`, e o `PixWaitingPanel` monta o `PixCopyCode` acima da linha de ações, fora dela. Nos pés em coluna o campo continua acima do botão.
+- **Âncora do toast:** o pé é registrado em `useLayoutEffect`, dentro do commit; `usePaymentToast` (`show`, `showAfterRender`, `dismiss`) concentra a âncora. `useCopyToClipboard` recebe o `notify` e não conhece o provider.
+- **Toast sob o `Modal`:** a mensagem do toast é espelhada num `VisuallyHidden role="status"` (`PaymentToastAnnouncer`) dentro da folha, da tela cheia e do `Overlay`. Não existe no celular nem na coluna, onde o toast não está sob modal.
+- **Toast da fase anterior:** o `dismiss` do `useToast` do DS (`{ show, dismiss }`) é chamado de forma **síncrona dentro do `commit()`** quando a tentativa muda de `chargeId`, de `status`, ou nasce ou termina. Não é efeito: o efeito passivo podia rodar depois do `setTimeout(0)` do toast que o próprio desfecho mostra e apagá-lo. Isso cobre também a criação, que fecha o toast anterior ainda no ar. O anúncio espelhado tem geração: o `dismiss` o limpa, e os timers de um anúncio velho não escrevem por cima do novo.
+- **Sem rede:** `start` devolve `offline`, e a tela mostra a frase `payOffline` (a que já existe) no toast; o diálogo de nome no modo `pay` mostra a mesma frase quando o confirmar está bloqueado. O estado `isFailed` do `PixCopyButton` só vale sem `onCopyResult`.
+- **`already_paid`** só aplica o `paid` se a tentativa ainda é a mesma.
+- **Ajustes finais:** (1) `usePaymentToastAnchor` também chama o `useRestoredToastAnchor` do `ConnectivityProvider`, e o pé do pagamento fica nas duas listas, para o "conexão restabelecida" subir dele. Unificar as duas listas num módulo só é follow-up (o registro da conectividade é privado do provider). (2) A linha `payOffline` do diálogo de nome fica sempre montada (`role="status"`), só com o texto trocado, e vazia desfaz o intervalo do `gap`. (3) A frase mora em `src/helpers/pay-offline-copy.ts`, e `attendanceCopy.payOffline`, o `PersonNameForm` e o `useStartCharge` a importam de lá, sem cruzar áreas.
+- **Limite conhecido:** quando a cópia falha, o campo do código aumenta o pé depois de o toast ter sido medido, e o toast pode encostar nele até a próxima medida.
+
+### Diferenças entre o texto da task e o código
+
+- `start` tem outra assinatura e devolve resultado (decisão 2); `applyChargeStatus` e `nextIdempotencyKey` têm outra forma (decisão 3).
+- `PixCopyCode` virou `PixCopyButton`: o canvas não mostra o código na tela, só o botão que o copia.
+- `BoardPaymentFooter` ganhou `placement` e `methods`, e o `BoardPaymentSheet` e a coluna passam a montar o rodapé também no estado `form`, não só offline.
+- `computeResolvedAmount` (puro) saiu do hook `useResolvedAmount`, para o provider ter o saldo relido resolvido sem React.
+- A rota de fechar a tela cheia usa `router.replace(BOARD_ROUTE)`, como a folha.
+
+### Verificação estática
+
+- `npx next typegen && npx tsc --noEmit`: sem erros.
+- `npx eslint src app scripts`: sem erros (formatei só os arquivos novos e os que alterei).
+- `next build` com as vars de restaurante, **numa cópia em `/tmp`** (o dev server da 3468 usa o `.next` do checkout): conclui, `/board/payment` na lista (1.76 kB).
+- Greps da task: `board_payment_added` em `providers/board-charge` e `components/board-payment`: nada. `localStorage` e `sessionStorage` nos dois: nada. `.on(` e `.off(` em `providers/board-charge`: 2 e 2, `board.charge_updated` e `connect`, pela referência. `cancel_token` fora de `types/board-payment.ts`, `services/board-charge.ts` e `providers/board-charge`: nada. Hex, `console`, `toFixed`, `moneyFormat`, `any` e `sx` nos arquivos novos: nada. `git status` limpo em `src/theme/`, `src/components/ui/` e `src/fonts/`.
+
+### Como testar
+
+1. `yarn dev` (porta 3468), movimentação aberta, `/board/payment?session=<uuid>`, com o "Override content" das fixtures da seção "Testes" (`payment-options` da fixture A, 201 sem código, `GET` com código, pago, recusado, motivo desconhecido).
+2. Seguir os 15 passos de "Testes", nos três formatos: 390 × 844, 820 × 1180 (tela cheia) e 1180 × 820 (`Overlay` de 540 e aviso na coluna).
+3. O passo 7 (`board_payment_added`) precisa de um pagamento em dinheiro lançado no PDV com um Pix na espera, e o 15 precisa da socket-api#66 no ambiente.
+
+### Validação no navegador
+
+2026-12-02. O dev server rodou na porta 3468 contra a API local, com a mesa 005 aberta, nos três formatos: 390 × 844, 820 × 1180 e 1180 × 820.
+
+**Como foi montado:**
+- As rotas de cobrança ainda não existem na API publicada. As respostas foram servidas pelo Playwright, como o "Override content" do DevTools, sem mock no código, e cada requisição foi registrada com a `Idempotency-Key` e o corpo.
+- **O socket é real:** a delivery-socket-api da feature 66 rodou localmente na 3030, com env de teste, e os eventos foram emitidos pela rota HTTP dela.
+
+**Os 15 passos:**
+1. Dois toques fazem **um** `POST`, com a `Idempotency-Key` e o corpo `{ amount: 9543, split_mode: "full", person: "Ana", instrument: { kind: "pix", channel: "pix" } }`. Sem nome salvo, o diálogo `pay` abre vazio. ✓
+2. Rede bloqueada:
+   - o toast "Não foi possível gerar o Pix." aparece com "Tentar de novo", que sai com a **mesma** chave;
+   - depois de um 422, o toque seguinte sai com chave nova. ✓
+3. Saldo mudado: nenhum `POST`, o aviso "A conta mudou: agora falta R$ 125,43…" e o CTA com R$ 125,43. ✓
+4. Sem código: "Gerando o seu Pix…" e as leituras em +0,1 (a da troca de chave), +2, +6 e +14 s. Com o código, aparecem o QR e a contagem. ✓
+5. Celular: o CTA fixo "Copiar código Pix" mostra o toast, e a área de transferência recebe o código. ✓
+6. O foco faz **um** `GET` e mostra a confirmação, com "Confirmado às", "R$ 0,00 · conta quitada" e sem "o garçom foi avisado". ✓
+7. `board_payment_added` pelo socket não tira da espera, e não há `GET` de cobrança. ✓
+8. Tablet em pé:
+   - tela cheia de 820 × 1180, com moldura do QR de 420;
+   - o nome vem vazio mesmo com nome salvo;
+   - fechar volta para `/board` sem cancelar;
+   - "Pagar conta" retoma a mesma espera. ✓
+9. Tablet deitado: `Overlay` de 540. Fechar mostra "Seu Pix de R$ 95,43 está aguardando pagamento." com "Ver o Pix", que reabre. ✓
+10. "Trocar forma" faz **um** `POST …/cancel` com `{ cancel_token }`:
+    - 202 volta ao formulário com "Dividir" mantido;
+    - 409 vai para a confirmação;
+    - 403 volta com o toast da hora. ✓
+11. Contagem:
+    - em zero, "Confirmando com o banco…", com releituras em +0, +5, +15 e +30 s;
+    - o `expired` mostra "Este Pix expirou" e "Gerar outro Pix · R$ 95,43", com chave nova e sem pedir o nome. ✓
+12. Recusa:
+    - `declined` mostra "O banco recusou o pagamento";
+    - um motivo fora do conjunto mostra "Não deu para concluir o pagamento", que não pisca antes da frase certa quando o `GET` atrasa. ✓
+13. Offline:
+    - "Trocar forma" fica desabilitado, e a volta da rede faz uma releitura de `payment-options` e da cobrança;
+    - no diálogo `pay` aberto, o confirmar fica desabilitado, a frase offline aparece, e nenhum `POST` sai depois da volta. ✓
+14. Navegar pelas abas (cardápio e conta) e voltar mantém a mesma espera, sem `POST` novo. ✓
+15. Socket:
+    - `board.charge_updated` `paid` da própria cobrança mostra a confirmação sem `GET`;
+    - o de outra cobrança é ignorado;
+    - `pending` depois de terminal é ignorado;
+    - um segundo aparelho em `/board/payment` só relê `payment-options`. ✓
+
+**Além do roteiro:**
+- Giro de em pé para deitado com a espera aberta: o `Overlay` de 540 continua, sem `POST`.
+- O 202 do cancelamento com 3 s de atraso e o `paid` do socket no meio mantêm a confirmação. O Pix expirado não faz `POST /cancel`.
+- Toasts:
+  - nenhum cobre o CTA nem o "Trocar forma" nos três formatos (`elementFromPoint` nos centros), inclusive o "Conexão restabelecida" durante a espera;
+  - o toast de cópia some quando a confirmação chega;
+  - com a CPU a 6x, o toast do 403 e o "A conta mudou" sobrevivem ao fim da tentativa, e a cópia não é anunciada por cima da confirmação.
+- Anúncio espelhado (`role="status"`) no `Sheet`, na tela cheia e no `Overlay`, e ausente no celular.
+- Cópia que falha: um textarea readonly com "Código Pix copia e cola". No tablet deitado ele fica acima das ações, e os botões mantêm 44 px.
+- Diálogo de nome online sem espaço sobrando: a região vazia tem altura 0 e o intervalo segue o `sheetGap` de 14.
+
+**Evidência:**
+- vídeos `63-pagamento-pix-celular.mp4`, `63-pagamento-pix-tablet-pe.mp4` e `63-pagamento-pix-tablet-deitado.mp4`, e o combinado `63-pagamento-pix-celular-e-tablet.mp4`;
+- prints `63-*` e `63-r2..r5-*`.
+
+### O que NÃO foi verificado
+
+- **Pix de sandbox de ponta a ponta:** as rotas da API (#1636, #1637 e #1639) ainda não estão publicadas.
+- **Leitor de tela real:** a região viva e o anúncio espelhado foram conferidos no DOM.
+- **Cópia por `http://` em rede local num aparelho de verdade.**
+- **Copy derivada:** precisa do aval do dev no PR.
+
 ## Branch
 
-`task/63-board-pix-charge-wait`, base sugerida: `task/62-board-payment-amount-choice` (ou `feat/indoor-v2`, se a 02 já tiver mergeado), com a #47 na base.
+`task/63-board-pix-charge-wait`, cortada de `task/62-board-payment-amount-choice` (7161417, PR #104) em 2026-12-02, no checkout principal. A #47 está na base.
+
+## Follow-ups identificados em review
+
+- **(06) O `PaymentStepHost` fecha a espera antes de o `useMediaQuery` acordar.** O efeito que chama `closeView` quando `!isVisibleRoute` roda no primeiro render com `isTablet` falso, e para o tablet `/board` só conta como lugar visível depois da hidratação. Hoje não aparece porque nenhuma tentativa existe no boot. Com a retomada da 06, uma tentativa restaurada no tablet em `/board` nasce com a espera fechada. O efeito tem de esperar o formato resolvido.
+- **(06) `start` engole o erro.** `StartChargeResult` `failed` junta tudo: mesa nula, criação em voo, falha da releitura e o `POST` recusado, e o erro (com o `internal_code`) se perde. As recusas por status da 06 precisam dele. O `failed` também volta para o toque que cai na trava `isCreatingRef`, que deveria ser ignorado e não virar toast de falha.
+- **(04) A chave não conhece o instrumento.** `ChargeContent` é `{ amount, split_mode, person, channel }`. Com cartão, o token do coletor é de uso único: um retry depois de "sem resposta" reaproveita a chave com outro `instrument.token`, e a api responde 422 `idempotency_key_payload_mismatch`. A 04 decide se o retry reusa o token ou se ele entra no conteúdo.
+- **Design system:** corrigir o `design-system/components/PixPanel/README.md` para a RN-08 (só a própria cobrança tira da espera), fora da pasta da #24.
+- **Acessibilidade das transições:** a passagem da espera para confirmação, recusa ou expiração não é anunciada e não move o foco. O `role="status"` de `PixWaitingNote` nunca muda de texto, ele desmonta. Verificar com leitor de tela e decidir entre foco no `h1` do desfecho e região viva estável.
+- **(DS, no `delivery-client`) `Toast` sob `Modal` fica `aria-hidden`.** O `Viewport` do `Toast` renderiza dentro do `ToastProvider` (`src/components/ui/Toast.tsx:346`), irmão do portal do `Modal`. O MUI o marca `aria-hidden` e o focus trap não deixa o `Tab` chegar à ação. Isso vale para o `Sheet`, para a tela cheia e para o `Overlay`. O leitor de tela não anuncia "Não foi possível gerar o Pix.", "Não conseguimos cancelar o Pix agora." nem "Código Pix copiado.". A ação de reserva existe nos três: o CTA repete com a mesma chave, "Trocar forma" repete o cancelamento e o campo do código aparece na falha da cópia. A correção é do primitivo: um `container`, ou o portal para o `Modal` do topo. Enquanto ela não vier, dá para espelhar a mensagem num `VisuallyHidden` com `role="status"` dentro do pé ativo, sem tocar em `src/components/ui/`. O precedente é o `ProductSheetDialog`, que mostra toast com a folha aberta.
+- **Dois registros de âncora de toast.** O `payment-toast.ts` criou um `Set` próprio, mas já existe o `useRestoredToastAnchor` no `ConnectivityProvider`, que a sacola usa. Os pés do pagamento (o rodapé do formulário e o `StepFrame` da espera) só entram no primeiro. Por isso o "Conexão restabelecida" sobe da borda do viewport e cobre por alguns segundos "Copiar código Pix" e "Trocar forma" quando a rede volta na espera do celular. Correção mínima: o `usePaymentToastAnchor` também chama `useRestoredToastAnchor(anchorRef)`. O certo é um registro só.
+- **(#47/#38, pré-existente) "Conexão restabelecida" cobre o confirmar do `PersonNameDialog` no celular.** O diálogo não registra âncora, e o toast global cai na borda do viewport por cima do botão. Visto na #63, mas o diálogo e o toast são de antes dela.
+- **Passo do celular escondido no tablet:** o `PhoneChargeStep` monta inteiro por baixo do `display: none` no tablet, com um segundo `useNow` de 1 s e um segundo `PaymentConfirmed`. Hoje é custo, não bug. Rever se a 04/05 puserem efeito com side effect nos passos.

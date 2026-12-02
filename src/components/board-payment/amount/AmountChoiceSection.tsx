@@ -48,7 +48,7 @@ const Label = styled('h2')(({ theme }) => ({
  */
 const AmountChoiceSection: React.FC<AmountChoiceSectionProps> = ({ options, placement }) => {
   const labelId = useId();
-  const { amountChoice, setAmountChoice, isAmountAttempted } = useBoardPayment();
+  const { amountChoice, setAmountChoice, isAmountAttempted, amountAttemptCount } = useBoardPayment();
   const { choice, resolved, remaining, people } = useResolvedAmount(options);
   const isNavigatingRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -70,6 +70,18 @@ const AmountChoiceSection: React.FC<AmountChoiceSectionProps> = ({ options, plac
       inputRef.current?.focus();
     }
   }, [focusRequest]);
+
+  // um CTA tocado com o valor bloqueado leva o foco ao campo, como o grupo pendente do cardápio: o erro é lido ali, a cada toque,
+  // inclusive na repetição sem mudança. A montagem não conta, para o giro do tablet não abrir o teclado.
+  const seenAttemptsRef = useRef(amountAttemptCount);
+
+  useEffect(() => {
+    if (amountAttemptCount > seenAttemptsRef.current) {
+      inputRef.current?.focus();
+    }
+
+    seenAttemptsRef.current = amountAttemptCount;
+  }, [amountAttemptCount]);
 
   function handleSelect(mode: SplitMode): void {
     // as setas só trocam a opção, e o foco fica no grupo; ir ao campo é de quem toca, Enter ou Espaço, com a opção

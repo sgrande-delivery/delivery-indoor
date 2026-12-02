@@ -3,6 +3,7 @@
 import React from 'react';
 import { styled } from '@mui/material/styles';
 import BoardScreen from '@/components/board/BoardScreen';
+import { useBoardCharge } from '@/providers/board-charge';
 import { phoneOnlyStyle, tabletOnlyStyle } from '@/components/board/layout/format-visibility';
 import BoardPaymentPage from './BoardPaymentPage';
 import BoardPaymentSheet from './BoardPaymentSheet';
@@ -20,10 +21,11 @@ const TabletSlot = styled('div')({
 
 /**
  * `/board/payment` nos três formatos. No celular é a página do pagamento; no tablet é a conta, que no deitado já traz
- * o formulário na coluna e no em pé recebe a folha por cima. A mesa vem da sessão, e nada aqui lê `?session`.
+ * o formulário na coluna e no em pé recebe a folha por cima, ou a tela cheia da espera quando há cobrança (o `PaymentStepHost`). A mesa vem da sessão, e nada aqui lê `?session`.
  */
 const BoardPaymentRoute: React.FC = () => {
   const { isSheet } = usePaymentPlacement();
+  const { attempt } = useBoardCharge();
 
   return (
     <>
@@ -33,7 +35,7 @@ const BoardPaymentRoute: React.FC = () => {
       <TabletSlot>
         <BoardScreen />
       </TabletSlot>
-      {isSheet && <BoardPaymentSheet />}
+      {isSheet && attempt === null && <BoardPaymentSheet />}
     </>
   );
 };

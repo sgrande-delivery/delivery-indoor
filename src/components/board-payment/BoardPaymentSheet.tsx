@@ -9,6 +9,7 @@ import { useIsOffline } from '@/providers/connectivity/ConnectivityProvider';
 import { BOARD_ROUTE } from '@/routes/app-routes';
 import BoardPaymentContent from './BoardPaymentContent';
 import BoardPaymentFooter from './BoardPaymentFooter';
+import PaymentToastAnnouncer from './steps/PaymentToastAnnouncer';
 import { boardPaymentCopy } from './board-payment-copy';
 import { boardPaymentMetrics } from './board-payment-metrics';
 import { useBoardPaymentScreen } from './use-board-payment-screen';
@@ -39,10 +40,19 @@ const BoardPaymentSheet: React.FC = () => {
         title: boardPaymentCopy.title,
         subtitle: screen.boardNumber === null ? undefined : boardPaymentCopy.subtitle(screen.boardNumber, remaining),
       }}
-      footer={isOffline ? <BoardPaymentFooter /> : undefined}
+      footer={
+        isOffline || screen.state === 'form' ? (
+          <BoardPaymentFooter
+            placement="sheet"
+            options={screen.state === 'form' ? screen.options : undefined}
+            methods={screen.state === 'form' ? screen.methods : undefined}
+          />
+        ) : undefined
+      }
     >
       <Body>
         <BoardPaymentContent placement="sheet" screen={screen} />
+        <PaymentToastAnnouncer />
       </Body>
     </Sheet>
   );

@@ -21,6 +21,18 @@ export type PersonNameDialogProps = PersonNameSubmit & {
 
 const SHEET_LABEL = 'Como podemos te chamar?';
 
+function resolveSubmit(props: PersonNameSubmit): PersonNameSubmit {
+  if (props.mode === 'first-send') {
+    return { mode: 'first-send', totalLabel: props.totalLabel };
+  }
+
+  if (props.mode === 'pay') {
+    return { mode: 'pay', confirmLabel: props.confirmLabel, isSharedDevice: props.isSharedDevice };
+  }
+
+  return { mode: 'change' };
+}
+
 const SheetContent = styled('div')({
   paddingBlockStart: personNameMetrics.sheetPaddingBlockStart,
   paddingBlockEnd: personNameMetrics.sheetPaddingBlockEnd,
@@ -63,8 +75,7 @@ const PersonNameDialog: React.FC<PersonNameDialogProps> = props => {
     setHasError(false);
   }
 
-  const submit: PersonNameSubmit =
-    props.mode === 'first-send' ? { mode: 'first-send', totalLabel: props.totalLabel } : { mode: 'change' };
+  const submit = resolveSubmit(props);
 
   const form = (
     <PersonNameForm

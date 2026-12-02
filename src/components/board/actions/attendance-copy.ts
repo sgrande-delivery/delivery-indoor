@@ -1,3 +1,5 @@
+import { PAY_OFFLINE_MESSAGE } from '@/helpers/pay-offline-copy';
+
 export const attendanceCopy = {
   callWaiter: 'Chamar garçom',
   waiterShort: 'Garçom',
@@ -6,7 +8,7 @@ export const attendanceCopy = {
   waiterCalled: (clock: string) => `Garçom chamado às ${clock}`,
   orderMore: 'Pedir mais',
   payBill: 'Pagar conta',
-  payOffline: 'Pagamento pelo app indisponível sem conexão. O garçom fecha a conta no caixa.',
+  payOffline: PAY_OFFLINE_MESSAGE,
   requestBill: 'Pedir a conta',
   billRequested: (clock: string) => `Conta pedida às ${clock}`,
   waiterFailed: 'Não foi possível chamar o garçom.',

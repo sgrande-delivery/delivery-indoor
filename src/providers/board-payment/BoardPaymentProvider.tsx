@@ -14,6 +14,8 @@ export interface BoardPaymentValue {
   setAmountChoice: (choice: AmountChoice) => void;
   /** `true` depois de uma tentativa de pagar; é o que faz o erro de vazio e de zero aparecer. */
   isAmountAttempted: boolean;
+  /** Quantas vezes o CTA foi tocado com o valor bloqueado: cada uma leva o foco ao campo, mesmo sem nada ter mudado. */
+  amountAttemptCount: number;
   markAmountAttempted: () => void;
   /** Volta ao "tudo que falta", como depois de uma cobrança paga. */
   resetAmount: () => void;
@@ -23,7 +25,7 @@ interface StoredChoice {
   movementId: string;
   method: PaymentMethodKey | null;
   amount: AmountChoice;
-  isAmountAttempted: boolean;
+  amountAttempts: number;
 }
 
 const INITIAL_AMOUNT: AmountChoice = { mode: 'full' };
@@ -42,7 +44,8 @@ export function BoardPaymentProvider({ children }: PropsWithChildren): React.Rea
   const current = movementId !== null && stored?.movementId === movementId ? stored : null;
   const method = current?.method ?? null;
   const amountChoice = current?.amount ?? INITIAL_AMOUNT;
-  const isAmountAttempted = current?.isAmountAttempted ?? false;
+  const amountAttemptCount = current?.amountAttempts ?? 0;
+  const isAmountAttempted = amountAttemptCount > 0;
 
   const update = useCallback(
     (change: (previous: StoredChoice) => Partial<StoredChoice>): void => {
@@ -54,7 +57,7 @@ export function BoardPaymentProvider({ children }: PropsWithChildren): React.Rea
         const base: StoredChoice =
           previous?.movementId === movementId
             ? previous
-            : { movementId, method: null, amount: INITIAL_AMOUNT, isAmountAttempted: false };
+            : { movementId, method: null, amount: INITIAL_AMOUNT, amountAttempts: 0 };
 
         return { ...base, ...change(base) };
       });
@@ -65,13 +68,16 @@ export function BoardPaymentProvider({ children }: PropsWithChildren): React.Rea
   const selectMethod = useCallback((key: PaymentMethodKey | null) => update(() => ({ method: key })), [update]);
 
   const setAmountChoice = useCallback(
-    (choice: AmountChoice) => update(() => ({ amount: choice, isAmountAttempted: false })),
+    (choice: AmountChoice) => update(() => ({ amount: choice, amountAttempts: 0 })),
     [update]
   );
 
-  const markAmountAttempted = useCallback(() => update(() => ({ isAmountAttempted: true })), [update]);
+  const markAmountAttempted = useCallback(
+    () => update(previous => ({ amountAttempts: previous.amountAttempts + 1 })),
+    [update]
+  );
 
-  const resetAmount = useCallback(() => update(() => ({ amount: INITIAL_AMOUNT, isAmountAttempted: false })), [update]);
+  const resetAmount = useCallback(() => update(() => ({ amount: INITIAL_AMOUNT, amountAttempts: 0 })), [update]);
 
   const value = useMemo<BoardPaymentValue>(
     () => ({
@@ -80,10 +86,20 @@ export function BoardPaymentProvider({ children }: PropsWithChildren): React.Rea
       amountChoice,
       setAmountChoice,
       isAmountAttempted,
+      amountAttemptCount,
       markAmountAttempted,
       resetAmount,
     }),
-    [method, selectMethod, amountChoice, setAmountChoice, isAmountAttempted, markAmountAttempted, resetAmount]
+    [
+      method,
+      selectMethod,
+      amountChoice,
+      setAmountChoice,
+      isAmountAttempted,
+      amountAttemptCount,
+      markAmountAttempted,
+      resetAmount,
+    ]
   );
 
   return <BoardPaymentContext.Provider value={value}>{children}</BoardPaymentContext.Provider>;
