@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** 01 ([#61](https://github.com/sgrande-delivery/delivery-indoor/issues/61))
-**Status:** pendente
+**Status:** executada
 
 ## Objetivo
 
@@ -231,15 +231,15 @@ const m = await import('./src/components/board-payment/amount/board-payment-amou
 
 ## Critérios de aceitação
 
-- [ ] `equalShareCents`, `centsFromDigits` e `resolveAmount` devolvem a tabela de Testes, sem `float`, sem `* 100` e sem `/ 100` no módulo.
+- [x] `equalShareCents`, `centsFromDigits` e `resolveAmount` devolvem a tabela de Testes, sem `float`, sem `* 100` e sem `/ 100` no módulo.
 - [ ] O provider guarda a escolha, e não o valor: o "tudo que falta" acompanha uma releitura de `payment-options` sem reload.
 - [ ] Com `pax ≥ 2`, a divisão usa o `pax` sem perguntar; com `pax` nulo ou menor que 2, o stepper pergunta, e o número não vai em requisição nenhuma.
 - [ ] "Outro valor" recusa vazio, zero e acima do saldo com o erro escrito abaixo do campo; o de acima aparece ao digitar, e os outros dois na tentativa de criar.
 - [ ] Só "Tudo que falta" diz "Fecha a conta da mesa".
 - [ ] As três composições (linhas, segmentos e controle segmentado) aparecem nos seus formatos, com a copy do canvas.
 - [ ] `useResolvedAmount` entrega `{ amount, split_mode }` pronto para o corpo da cobrança.
-- [ ] Nenhum arquivo de `src/theme/`, `src/components/ui/` ou `src/fonts/` alterado, e sem hex.
-- [ ] `npx tsc --noEmit`, o lint e o `yarn build` passam.
+- [x] Nenhum arquivo de `src/theme/`, `src/components/ui/` ou `src/fonts/` alterado, e sem hex.
+- [x] `npx tsc --noEmit`, o lint e o `yarn build` passam.
 
 ## Fora de escopo
 
@@ -250,6 +250,142 @@ const m = await import('./src/components/board-payment/amount/board-payment-amou
 - **Pagar por item** (o `coverage` do PDV): fora do escopo da spec.
 - **Gorjeta escolhida pelo cliente:** fora do escopo da spec (RN-12).
 
+## Implementação
+
+**Concluída em:** 2026-12-02 (código, módulo provado em script descartável e checagens estáticas; falta o roteiro no navegador, que o orquestrador faz)
+
+### Camadas tocadas
+
+- **Módulo puro:** `src/components/board-payment/amount/board-payment-amount.ts` (`centsFromDigits`, `sanitizeAmountDigits`, `equalShareCents`, `splitPeopleFor`, `resolveAmount`; só `import type`).
+- **Estado:** `src/providers/board-payment/BoardPaymentProvider.tsx` (`amountChoice`, `setAmountChoice`, `resetAmount`, `isAmountAttempted`, `markAmountAttempted`), `amount/use-resolved-amount.ts`.
+- **Opções:** `amount/AmountChoiceSection`, `AmountOptionList` e `AmountOptionItem` (celular), `AmountSegments` e `AmountSegment` (tablet em pé), `AmountSegmentedControl` e `AmountSegmentedItem` (tablet deitado), `amount-copy.ts`, `amount-metrics.ts`.
+- **Pessoas, valor livre e resumo:** `amount/SplitPeopleStepper`, `amount/CustomAmountField`, `amount/PaymentAmountSummary`.
+- **Composição:** `BoardPaymentForm` (seção de valor antes das formas, resumo no `sheet`), `BoardPaymentFooter` ("Você paga agora" no celular), `BoardPaymentPage`, `board-payment-metrics.ts` (`formGap`).
+- **Compartilhado:** `options/payment-radio.ts` ganhou `handleRadioGroupKeyDown` (saiu do `PaymentRadioGroup`, que agora o usa), para os três grupos de valor terem o mesmo teclado.
+
+### Contratos consumidos
+
+- `payment-options` (`amount_due`, `amount_paid`, `pax`), já tipado pela 01. Nenhum contrato novo, nenhuma requisição nova. Mexer no stepper de pessoas não dispara rede.
+- O que sai para a 03: `useResolvedAmount(options).resolved`, que é `{ ok: true, amount, split_mode }` ou `{ ok: false, error, split_mode }`.
+
+### Variáveis de ambiente novas
+
+- Nenhuma.
+
+### A regra, provada em script descartável (Node 24, apagado)
+
+Saldo de referência 9543 (R$ 95,43). Tudo conferido: OK.
+
+| Chamada | Resultado |
+|---|---|
+| `equalShareCents(9543, 2)` / `(9543, 3)` / `(9543, 7)` / `(9543, 1)` | 4772 / 3181 / 1364 / 9543 |
+| `equalShareCents(1, 2)` / `(10000, 4)` | 1 / 2500 |
+| `equalShareCents(0, 2)` / `(-5, 2)` | 0 / 0 |
+| partes em sequência, 9543 ÷ 2 | 4772 + 4771, sobra 0 |
+| partes em sequência, 9543 ÷ 7 | 1364 + 1364 + 1363 × 5, sobra 0 |
+| partes em sequência, 10000 ÷ 3 | 3334 + 3333 + 3333, sobra 0 |
+| `centsFromDigits('')` / `'0'` / `'5'` / `'50'` / `'5000'` | null / 0 / 5 / 50 / 5000 |
+| `centsFromDigits('R$ 50,00')` / `'-50'` / `'00050'` | 5000 / 50 / 50 |
+| `centsFromDigits('1234567890123')` | 123456789 (corta em 9 dígitos) |
+| `resolveAmount` full 9543 / full 0 | ok 9543 / `zero` |
+| `resolveAmount` equal 2, 3 e 7 | ok 4772, 3181 e 1364 |
+| `resolveAmount` custom `''` / `'000'` / `'9544'` | `empty` / `zero` / `above_remaining` |
+| `resolveAmount` custom `'9543'` / `'9542'` | ok 9543 / ok 9542 |
+| `resolveAmount` custom `'5000'` com saldo 4000 | `above_remaining` |
+| `splitPeopleFor(2)` / `(3)` / `(7)` | `{ people: n, fromServer: true }` |
+| `splitPeopleFor(1)` / `(null)` / `(0)` | `{ people: 2, fromServer: false }` |
+
+A divisão sobra: 9543 ÷ 2 dá 4772 para quem paga primeiro e 4771 para o último, que é o que a `full` pagaria sobre o saldo que sobrou.
+
+### Decisões que tomei por conta própria
+
+1. **`PaymentOptionCard` não serviu às linhas e aos segmentos.** Ele desenha caixa de ícone à esquerda e rádio à direita; a linha de valor pede o indicador à esquerda e o valor à direita, e o segmento é texto centrado. Criei `AmountOptionItem`, `AmountSegment` e `AmountSegmentedItem` com a métrica de `paymentOptionMetrics` onde ela vale (linha: 62, raio 16, bordas 1.5 e 2, `elevations.sm`/`md`). O `PaymentRadioGroup` serve à linha; os outros dois grupos usam o mesmo teclado via `handleRadioGroupKeyDown`.
+2. **Tentativa de pagar vive no provider** (`isAmountAttempted`, `markAmountAttempted()`), limpa por `setAmountChoice` e `resetAmount`. A task diz que a 03 "marca a tentativa" e que digitar limpa o erro, o que precisa de estado em algum lugar; a 03 só chama `markAmountAttempted()` quando `resolved.ok === false`.
+3. **`pax >= 2` ignora o `people` guardado na escolha.** `useResolvedAmount` usa o número do servidor sempre, para um `pax` que mude na releitura valer sem reset.
+4. **Sem `pax`, o número de pessoas padrão é 2** nas três composições, e o que a escolha guarda passa a valer ao marcar "dividir igualmente". No tablet deitado, enquanto o número é desconhecido (sem `pax` e sem a opção marcada), o apoio é "÷ pessoas", como a Copy pede; marcada, vira "÷ n pessoas".
+5. **`sanitizeAmountDigits` no módulo:** tira os zeros à esquerda (`'000'` vira `'0'`) e corta em 9 dígitos. O campo guarda isso. Apagar até o zero esvazia o campo (senão "0,00" nunca deixaria de ser valor), e digitar `0` num campo vazio vira "0,00", que é como o erro de zero é alcançável.
+6. **O valor da linha "Outro valor" é "—"** quando não está marcada ou não vale; o canvas desenha R$ 50,00, que é exemplo.
+7. **Placeholder "0,00", não "R$ 0,00",** porque o `R$` já é o prefixo fora do texto editável; escrever os dois repetiria o símbolo.
+8. **O campo usa `FieldShell` e `FieldControl` de `@/components/ui/Field`** (publicados lá), e não o `Input`, porque o `Input` não aceita o prefixo `R$` (omite `startAdornment`). Sem edição no DS.
+9. **Rodapé só no celular.** O "Você paga agora" é do `page`; o resumo é do corpo do `sheet`, e a coluna não tem resumo nem rodapé de valor (o CTA da 03 leva o valor). Então a condição `isOffline &&` caiu **só na página**, que agora monta o rodapé com `isOffline || state === 'form'`. Na folha e na coluna ela fica, porque o rodapé de lá só tem a frase de offline até a 03 pôr o CTA. O `BoardPaymentFooter` lê `useIsOffline()` ele mesmo.
+10. **O aviso de releitura falhou continua acima do valor,** no `BoardPaymentContent`, antes de tudo, e vale para os três (não mudei).
+11. **Espaço entre seções:** `formGap` por formato (celular 19, folha 22, coluna 16) = gap do contêiner + a margem do rótulo da seção nos artboards (9 + 10 e 10 + 6). Sai da leitura do canvas, não de medida no navegador.
+12. **O foco no campo é um pedido contado, da seção** (`focusRequest` e o `inputRef`, com o efeito na `AmountChoiceSection`, que não remonta com o campo). Tocar, Enter ou Espaço em "Outro valor" pede o foco, com a opção marcada ou não (as setas já a marcam antes, então só assim Enter e Espaço chegam ao campo); as setas, Home e End nunca pedem, e `isNavigatingRef` (ligado nas teclas de navegação, zerado por qualquer outra tecla e por qualquer ponteiro) é o que as distingue. Montar ou remontar o campo nunca foca: o giro do tablet remonta a seção com 0 e o campo nasce sem foco, para não abrir o teclado sozinho.
+13. **Voltar a "outro valor" perde os dígitos** (a escolha é substituída ao trocar de modo). Simples e previsível; guardar o último valor digitado é follow-up barato.
+14. **`AmountChoice` e `SplitMode` moram em `src/types/board-payment.ts`** (o módulo puro os reexporta), e o provider não importa de `components/`.
+15. **Stepper em `xs` com `touchTargetArea`**, como o do carrinho: o alvo de 44 vem da área invisível de cada botão.
+16. **Anúncio do erro:** o erro fica escrito abaixo do campo, com o ícone de erro, e é anunciado por uma região viva `role="alert"` que só recebe texto depois de uma tentativa de pagar (inclusive `above_remaining`). O texto que já estava na tela quando o campo montou não é anunciado: o campo guarda o anúncio da montagem e só preenche a região quando ele muda, então girar o tablet não repete o erro. A primeira tentativa, ou uma tentativa depois de qualquer mudança, anuncia; repetir a mesma tentativa sem mudar nada não anuncia (o erro segue escrito e ligado por `aria-describedby`). Fica para a 03 escolher entre levar o foco ao campo quando a tentativa for bloqueada (como a #43 faz com o grupo pendente) ou o provider passar a contar tentativas.
+17. **"Já pago" some do resumo quando nada foi pago** (o canvas só desenha o caso com pagamento; "− R$ 0,00" seria ruído).
+
+### Diferenças entre o texto da task e o código
+
+- **`PaymentOptionCard` `row`/`tile`** não é usado nas opções de valor (decisão 1).
+- **Provider** ganhou `isAmountAttempted` e `markAmountAttempted`, além dos três itens da task (decisão 2).
+- O `equalShareCents` com `remaining <= 0` devolve 0 e com `people` inválido divide por 1; `resolveAmount` com `full`/`equal` e valor 0 devolve `zero`. A task não detalhava essas bordas.
+
+### Verificação estática
+
+- `npx next typegen && npx tsc --noEmit`: sem erros.
+- `npx eslint src app scripts`: sem erros (dois arquivos corrigidos com `--fix` do prettier).
+- `next build` com as vars de restaurante, **numa cópia em `/tmp`** (o dev server da 3468 usa o `.next` do checkout): conclui, `/board/payment` na lista (1.41 kB).
+- `grep parseFloat|toFixed|* 100|/ 100|moneyFormat` em `amount/`: nada. Hex em `board-payment/`: nada. `git status`: nada em `src/theme/`, `src/components/ui/`, `src/fonts/`.
+
+### Como testar
+
+1. Com o dev server na 3468 e uma movimentação aberta, abrir `/board/payment?session=<uuid>` com a fixture A (`pax: 2`) no `payment-options`, e seguir os 8 passos de "Testes", nos três formatos: 390 × 844 (linhas), 820 × 1180 (segmentos e resumo) e 1180 × 820 em `/board` (trilha, sem resumo).
+2. Fixture A com `pax: null` para o stepper, e uma mudança de `amount_due` para 18543 (e depois de volta a 15543 com R$ 100,00 digitado) para o saldo.
+
+### Validação no navegador
+
+2026-12-02, dev server na 3468 contra a API local, com a mesa 005 aberta. A resposta de `payment-options` veio servida pelo Playwright, como o "Override content" do DevTools, sem mock no código. A fixture A tem `amount_due` 15543, `amount_paid` 6000 e `pax: 2`. Nos vídeos, a fixture é 7200 / 0 com `pax: null`, igual à conta real da mesa, para o valor bater com o card de destaque.
+
+Os 8 passos de "Testes":
+
+1. **Celular, 390 × 844:** as três linhas, R$ 95,43 e R$ 47,72, com "Tudo que falta" marcado e "Você paga agora" no rodapé. ✓
+2. **Outro valor, nos três formatos:**
+   - digitar 5, 0, 0, 0 dá R$ 50,00;
+   - um dígito a mais mostra "O valor passa do que falta pagar", na hora;
+   - o Backspace volta a R$ 50,00. ✓
+3. **Sem `pax`:**
+   - aparece "Dividir entre − 2 + pessoas";
+   - o "+" dá "÷ 3 pessoas" e R$ 31,81 na fixture A, ou R$ 24,00 na do vídeo, sem requisição nova. ✓
+4. **Folha, 820 × 1180:** os três segmentos e o resumo. "Já pago" some com `amount_paid` 0. ✓
+5. **Coluna, 1180 × 820, em `/board`:** o controle segmentado, sem resumo. ✓
+6. **Saldo que muda:**
+   - com "Tudo" marcado, a releitura leva a opção a R$ 185,43 sem reload, com uma requisição;
+   - na coluna, a releitura foi pelo "Atualizar a conta", e no celular e na folha, pela volta da conexão. ✓
+7. **Teclado, no celular e na folha:**
+   - as setas dão a volta nas três opções nos dois sentidos, e Home e End também funcionam, com o foco sempre no rádio;
+   - toque, Enter ou Espaço em "Outro valor" focam o campo, marcado ou não, inclusive depois de setas;
+   - as setas não focam o campo, nem depois de um toque anterior (toque em "Outro valor", depois "Tudo", depois setas: o caso do review);
+   - Enter e Espaço em "Tudo" não fazem nada;
+   - girar de deitado para em pé com R$ 30,00 digitado remonta o campo na folha sem foco e mantém o valor. ✓
+8. **Alvos:**
+   - linhas de 62 px, segmentos de 76 px e itens da trilha de 48 px;
+   - o stepper é desenhado em 26 × 26, com área de 44 × 44 pelo `::after`;
+   - tocar a 20 px do centro responde. ✓
+
+**Espaçamento:** o respiro entre a seção de valor e "Forma de pagamento", medido no navegador, é de 19 no celular, 22 na folha e 16 na coluna, igual ao `formGap`.
+
+**Evidência:**
+- vídeos `62-pagamento-valor-celular.mp4`, `62-pagamento-valor-tablet-pe.mp4`, `62-pagamento-valor-tablet-deitado.mp4` e o combinado `62-pagamento-valor-celular-e-tablet.mp4`;
+- prints `62-<formato>-A`, `-dividir-sem-pax`, `-outro-50`, `-outro-acima` e `62-giro-outro-valor-sem-foco`.
+
+### O que NÃO foi verificado
+
+- **Leitor de tela real.** O anúncio da região viva foi conferido pelo código e pela semântica do ARIA, não com VoiceOver nem TalkBack.
+- **Teclado numérico de celular de verdade.** O Playwright não abre teclado; o `inputMode="numeric"` foi conferido no DOM.
+- **Colar no campo e mover o cursor no meio dos dígitos.**
+- **Tempo real por socket.** A releitura foi forçada pelo botão e pela volta da conexão. A chave de `payment-options` está no grupo `movement` da 01.
+- **O erro de vazio e de zero.** Ainda não existe CTA (03), então esse erro só aparece quando a 03 chamar `markAmountAttempted()`.
+
+## Follow-ups identificados em review
+
+- Guardar o último valor digitado e o número de pessoas ao trocar de opção (decisão 13).
+- "÷ N" sobre o que falta depois de um pagamento parcial é decisão de produto: com `pax` 2 e R$ 47,72 já pagos, a parte igual é R$ 23,86.
+- Um helper compartilhado para a borda de seleção e o anel de foco, hoje repetidos nas opções de forma e de valor.
+- Teste automatizado do módulo puro quando houver suíte.
+
 ## Branch
 
-`task/62-board-payment-amount-choice`, base sugerida: `task/61-board-payment-options-screen` (ou `feat/indoor-v2`, se a 01 já tiver mergeado).
+`task/62-board-payment-amount-choice`, cortada de `task/61-board-payment-options-screen` (38f32c8) em 2026-12-02, no checkout principal.

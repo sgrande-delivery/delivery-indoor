@@ -2,18 +2,31 @@
 
 import React, { createContext, PropsWithChildren, useCallback, useContext, useMemo, useState } from 'react';
 import { useBoardSession } from '@/providers/board-session';
-import type { PaymentMethodKey } from '@/types/board-payment';
+import type { AmountChoice, PaymentMethodKey } from '@/types/board-payment';
 
 export interface BoardPaymentValue {
   /** A forma que o cliente escolheu nesta mesa, ou `null` sem escolha: quem lê resolve a efetiva pelas pagáveis. */
   method: PaymentMethodKey | null;
   selectMethod: (key: PaymentMethodKey | null) => void;
+  /** A escolha de quanto pagar, e nunca o valor: ele sai de `resolveAmount` a cada render, contra o saldo de agora. */
+  amountChoice: AmountChoice;
+  /** Trocar a escolha limpa a marca de tentativa, como digitar limpa o erro de vazio e de zero. */
+  setAmountChoice: (choice: AmountChoice) => void;
+  /** `true` depois de uma tentativa de pagar; é o que faz o erro de vazio e de zero aparecer. */
+  isAmountAttempted: boolean;
+  markAmountAttempted: () => void;
+  /** Volta ao "tudo que falta", como depois de uma cobrança paga. */
+  resetAmount: () => void;
 }
 
 interface StoredChoice {
   movementId: string;
   method: PaymentMethodKey | null;
+  amount: AmountChoice;
+  isAmountAttempted: boolean;
 }
+
+const INITIAL_AMOUNT: AmountChoice = { mode: 'full' };
 
 const BoardPaymentContext = createContext<BoardPaymentValue | null>(null);
 
@@ -26,20 +39,52 @@ export function BoardPaymentProvider({ children }: PropsWithChildren): React.Rea
   const movementId = session.status === 'ready' ? session.sessionId : null;
   const [stored, setStored] = useState<StoredChoice | null>(null);
 
-  const method = movementId !== null && stored?.movementId === movementId ? stored.method : null;
+  const current = movementId !== null && stored?.movementId === movementId ? stored : null;
+  const method = current?.method ?? null;
+  const amountChoice = current?.amount ?? INITIAL_AMOUNT;
+  const isAmountAttempted = current?.isAmountAttempted ?? false;
 
-  const selectMethod = useCallback(
-    (key: PaymentMethodKey | null): void => {
+  const update = useCallback(
+    (change: (previous: StoredChoice) => Partial<StoredChoice>): void => {
       if (movementId === null) {
         return;
       }
 
-      setStored({ movementId, method: key });
+      setStored(previous => {
+        const base: StoredChoice =
+          previous?.movementId === movementId
+            ? previous
+            : { movementId, method: null, amount: INITIAL_AMOUNT, isAmountAttempted: false };
+
+        return { ...base, ...change(base) };
+      });
     },
     [movementId]
   );
 
-  const value = useMemo<BoardPaymentValue>(() => ({ method, selectMethod }), [method, selectMethod]);
+  const selectMethod = useCallback((key: PaymentMethodKey | null) => update(() => ({ method: key })), [update]);
+
+  const setAmountChoice = useCallback(
+    (choice: AmountChoice) => update(() => ({ amount: choice, isAmountAttempted: false })),
+    [update]
+  );
+
+  const markAmountAttempted = useCallback(() => update(() => ({ isAmountAttempted: true })), [update]);
+
+  const resetAmount = useCallback(() => update(() => ({ amount: INITIAL_AMOUNT, isAmountAttempted: false })), [update]);
+
+  const value = useMemo<BoardPaymentValue>(
+    () => ({
+      method,
+      selectMethod,
+      amountChoice,
+      setAmountChoice,
+      isAmountAttempted,
+      markAmountAttempted,
+      resetAmount,
+    }),
+    [method, selectMethod, amountChoice, setAmountChoice, isAmountAttempted, markAmountAttempted, resetAmount]
+  );
 
   return <BoardPaymentContext.Provider value={value}>{children}</BoardPaymentContext.Provider>;
 }

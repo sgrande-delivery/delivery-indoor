@@ -13,6 +13,11 @@ export const PAYMENT_CHANNELS = [
 
 export type PaymentChannel = (typeof PAYMENT_CHANNELS)[number];
 
+export type SplitMode = 'full' | 'equal' | 'custom';
+
+/** A escolha de quanto pagar; o valor sai dela contra o saldo de agora, e nunca é guardado. */
+export type AmountChoice = { mode: 'full' } | { mode: 'equal'; people: number } | { mode: 'custom'; digits: string };
+
 /** As formas que o app desenha, na ordem do design. */
 export type PaymentMethodKey = 'pix' | 'card' | 'wallet_googlepay' | 'wallet_nupay';
 export type PaymentEnvironment = 'sandbox' | 'production';

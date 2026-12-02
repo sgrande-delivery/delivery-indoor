@@ -88,6 +88,7 @@ const BoardPaymentPage: React.FC = () => {
   const screen = useBoardPaymentScreen();
   const isOffline = useIsOffline();
   const { isPhone } = usePaymentPlacement();
+  const isForm = screen.state === 'form';
 
   const remaining =
     screen.remaining !== null && (screen.state === 'form' || screen.state === 'no-online-payment')
@@ -127,9 +128,9 @@ const BoardPaymentPage: React.FC = () => {
           <BoardPaymentContent placement="page" screen={screen} />
         </Body>
       )}
-      {isOffline && (
+      {(isOffline || isForm) && (
         <Footer>
-          <BoardPaymentFooter />
+          <BoardPaymentFooter options={isForm ? screen.options : undefined} />
         </Footer>
       )}
     </Root>

@@ -13,12 +13,14 @@ export const boardPaymentMetrics = {
   pageSubtitleMarginBlockStart: 2,
   pageFooterPaddingBlock: spacingScale.sm,
   pageFooterPaddingInline: 18,
-  // a folha: `padding: 20px 24px; gap: 22px`
+  pageFooterGap: 9,
+  // a folha: `padding: 20px 24px`
   sheetPaddingBlock: 20,
   sheetPaddingInline: 24,
-  sheetGap: 22,
   // o cartão da coluna: `padding: 18px 20px; gap: 10px`
   columnGap: 10,
+  // o respiro entre as seções do formulário: o `gap` do contêiner mais a margem do rótulo da seção (9 + 10 e 10 + 6)
+  formGap: { page: 19, sheet: 22, column: 16 },
   columnFooterMarginBlockStart: spacingScale.xs,
   sectionGap: 10,
   noteFontSize: 11,

@@ -4,6 +4,8 @@ import React, { useEffect } from 'react';
 import { styled } from '@mui/material/styles';
 import { useBoardPayment } from '@/providers/board-payment';
 import type { BoardPaymentOptions } from '@/types/board-payment';
+import AmountChoiceSection from './amount/AmountChoiceSection';
+import PaymentAmountSummary from './amount/PaymentAmountSummary';
 import { boardPaymentMetrics } from './board-payment-metrics';
 import PaymentMethodSection from './options/PaymentMethodSection';
 import { resolveSelectedMethod, type PaymentMethodOption, type PaymentPlacement } from './options/payment-methods';
@@ -20,7 +22,7 @@ const Root = styled('div', {
 })<{ placement: PaymentPlacement }>(({ placement }) => ({
   display: 'flex',
   flexDirection: 'column',
-  gap: placement === 'sheet' ? boardPaymentMetrics.sheetGap : boardPaymentMetrics.columnGap,
+  gap: boardPaymentMetrics.formGap[placement],
 }));
 
 /** O corpo comum dos três lugares: o que cada lugar acrescenta é só moldura, cabeçalho e rodapé. */
@@ -38,7 +40,9 @@ const BoardPaymentForm: React.FC<BoardPaymentFormProps> = ({ options, methods, p
   return (
     <Root placement={placement}>
       {options.amount_pending > 0 && <PaymentInProgressNotice pending={options.amount_pending} />}
+      <AmountChoiceSection options={options} placement={placement} />
       <PaymentMethodSection methods={methods} placement={placement} selectedKey={selectedKey} onSelect={selectMethod} />
+      {placement === 'sheet' && <PaymentAmountSummary options={options} />}
     </Root>
   );
 };
