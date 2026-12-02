@@ -57,7 +57,7 @@ Onde o artboard diverge do primitivo, vale o primitivo, como na #38 e na #43: o 
 
 | # | Task | Issue | Arquivo | Depende de | Status |
 |---|------|-------|---------|------------|--------|
-| 01 | Tela de pagamento e opções da loja: canais, indisponíveis e loja sem canal | [#61](https://github.com/sgrande-delivery/delivery-indoor/issues/61) | [61-board-payment-options-screen.md](./tasks/61-board-payment-options-screen.md) | #23 (01, 06, 07 e 08), #21 (01) | pendente |
+| 01 | Tela de pagamento e opções da loja: canais, indisponíveis e loja sem canal | [#61](https://github.com/sgrande-delivery/delivery-indoor/issues/61) | [61-board-payment-options-screen.md](./tasks/61-board-payment-options-screen.md) | #23 (01, 06, 07 e 08), #21 (01) | shipped |
 | 02 | Quanto pagar: tudo, divisão igualitária e outro valor, com as validações | [#62](https://github.com/sgrande-delivery/delivery-indoor/issues/62) | [62-board-payment-amount-choice.md](./tasks/62-board-payment-amount-choice.md) | 01 | pendente |
 | 03 | Pix: cobrança, copia e cola no celular, QR no tablet, espera, troca de forma e confirmação | [#63](https://github.com/sgrande-delivery/delivery-indoor/issues/63) | [63-board-pix-charge-wait.md](./tasks/63-board-pix-charge-wait.md) | 01, 02, #22 (02), #23 (07) | pendente |
 | 04 | Cartão de crédito com coletor tokenizado e copy de recusa | [#64](https://github.com/sgrande-delivery/delivery-indoor/issues/64) | [64-board-card-charge-collector.md](./tasks/64-board-card-charge-collector.md) | 03 | pendente |
