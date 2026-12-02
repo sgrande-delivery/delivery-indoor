@@ -1,0 +1,54 @@
+/** Centavos inteiros (RN-11): `payment-options`, cobrança e `board.charge_updated`. */
+export type Cents = number;
+
+export const PAYMENT_CHANNELS = [
+  'card',
+  'pix',
+  'wallet_mercadopago',
+  'wallet_picpay',
+  'wallet_nupay',
+  'wallet_googlepay',
+  'payment_link',
+] as const;
+
+export type PaymentChannel = (typeof PAYMENT_CHANNELS)[number];
+
+/** As formas que o app desenha, na ordem do design. */
+export type PaymentMethodKey = 'pix' | 'card' | 'wallet_googlepay' | 'wallet_nupay';
+export type PaymentEnvironment = 'sandbox' | 'production';
+
+export interface GooglePayTokenization {
+  gateway: string;
+  gateway_merchant_id: string;
+  merchant_id: string;
+  allowed_card_networks: string[];
+  /** `gateway_not_homologated` e `googlepay_checklist_not_approved` hoje; qualquer entrada bloqueia o canal. */
+  pending: string[];
+}
+
+export interface PaymentChannelCapability {
+  channel: PaymentChannel;
+  provider: string;
+  environment: PaymentEnvironment;
+  homologated: boolean;
+  public_key: string | null;
+  google_pay?: GooglePayTokenization;
+}
+
+export interface UnavailablePaymentChannel {
+  channel: PaymentChannel;
+  provider: string;
+  /** `googlepay_gateway_not_configured` ou `googlepay_config_incomplete` hoje; qualquer outro valor é desconhecido. */
+  reason: string;
+}
+
+/** `GET /boardMovements/{id}/payment-options` — delivery-api#1635. */
+export interface BoardPaymentOptions {
+  /** O total da conta (com a taxa), e não o que falta pagar. */
+  amount_due: Cents;
+  amount_paid: Cents;
+  amount_pending: Cents;
+  pax: number | null;
+  channels: PaymentChannelCapability[];
+  unavailable_channels: UnavailablePaymentChannel[];
+}

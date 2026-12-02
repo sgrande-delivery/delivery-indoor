@@ -1,0 +1,88 @@
+import { spacingScale } from '@/theme';
+
+// As medidas dos artboards `Conta · celular · pagar pelo app`, `Pagamento · tablet em pé · valor e forma` e
+// `Conta · tablet deitado` que o tema não tem. Raio de cartão, sombra e cor vêm do tema.
+export const boardPaymentMetrics = {
+  // o respiro da página do celular: `padding: 2px 18px 16px; gap: 9px`
+  pagePaddingInline: 18,
+  pagePaddingBlockStart: 2,
+  pagePaddingBlockEnd: 16,
+  pageHeaderPaddingBlockStart: spacingScale.xs,
+  pageHeaderPaddingBlockEnd: spacingScale.sm,
+  pageHeaderGap: 10,
+  pageSubtitleMarginBlockStart: 2,
+  pageFooterPaddingBlock: spacingScale.sm,
+  pageFooterPaddingInline: 18,
+  // a folha: `padding: 20px 24px; gap: 22px`
+  sheetPaddingBlock: 20,
+  sheetPaddingInline: 24,
+  sheetGap: 22,
+  // o cartão da coluna: `padding: 18px 20px; gap: 10px`
+  columnGap: 10,
+  columnFooterMarginBlockStart: spacingScale.xs,
+  sectionGap: 10,
+  noteFontSize: 11,
+  noteLineHeight: 1.5,
+  sheetNoteFontSize: 12,
+  sheetNoteLineHeight: 1.55,
+  noticePaddingBlock: 12,
+  noticePaddingInline: 14,
+  noticeGap: 10,
+  noticeIconSize: 20,
+  settledGap: 14,
+  settledActionsGap: 10,
+  skeletonLabelWidth: 130,
+  skeletonLabelHeight: 12,
+  skeletonNoteHeight: 12,
+  skeletonRows: 3,
+} as const;
+
+// A linha (celular) e o tile (tablet) de forma de pagamento, por formato.
+export const paymentOptionMetrics = {
+  page: {
+    variant: 'row',
+    minBlockSize: 62,
+    paddingBlock: 11,
+    paddingInline: 14,
+    gap: 12,
+    radius: 16,
+    iconBoxSize: 38,
+    iconBoxRadius: 12,
+    iconSize: 20,
+    nameFontSize: 13.5,
+    supportFontSize: 11,
+  },
+  sheet: {
+    variant: 'tile',
+    minBlockSize: 72,
+    paddingBlock: 12,
+    paddingInline: 14,
+    gap: 11,
+    radius: 16,
+    iconBoxSize: 42,
+    iconBoxRadius: 13,
+    iconSize: 21,
+    nameFontSize: 14,
+    supportFontSize: 11.5,
+  },
+  column: {
+    variant: 'tile',
+    minBlockSize: 64,
+    paddingBlock: 10,
+    paddingInline: 12,
+    gap: 10,
+    radius: 16,
+    iconBoxSize: 38,
+    iconBoxRadius: 12,
+    iconSize: 20,
+    nameFontSize: 13.5,
+    supportFontSize: 11,
+  },
+  gridGap: { sheet: 12, column: 10 },
+  listGap: 9,
+  supportMarginBlockStart: 2,
+  lineHeight: 1.35,
+  radioSize: 20,
+  selectedBorderWidth: 2,
+  idleBorderWidth: 1.5,
+} as const;

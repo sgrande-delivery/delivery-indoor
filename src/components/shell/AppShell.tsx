@@ -13,7 +13,7 @@ import { useBoardSession } from '@/providers/board-session';
 import { appShellMetrics, CHROME_BOTTOM_INSET_VAR } from '@/theme';
 import ShellNav from './ShellNav';
 import { tabletLandscapeMediaQuery, tabletPortraitShellMediaQuery, tabletShellMediaQuery } from './shell-metrics';
-import { resolveActiveTab, shellTabsFor } from './shell-tabs';
+import { hidesPhoneNav, resolveActiveTab, shellTabsFor } from './shell-tabs';
 import TableTopBar, { TableTopBarTable } from './TableTopBar';
 
 /**
@@ -201,8 +201,8 @@ const AppShell: React.FC<PropsWithChildren> = ({ children }) => {
               <TabletCartDock />
             </TabletCartBarSlot>
           )}
-          <ChromeBlock ref={setChromeBlock} isHidden={!showChrome}>
-            {showChrome && <ShellNav activeTab={resolveActiveTab(pathname, 'phone')} />}
+          <ChromeBlock ref={setChromeBlock} isHidden={!showChrome || hidesPhoneNav(pathname)}>
+            {showChrome && !hidesPhoneNav(pathname) && <ShellNav activeTab={resolveActiveTab(pathname, 'phone')} />}
           </ChromeBlock>
         </Frame>
       </Root>

@@ -5,6 +5,7 @@ import { styled } from '@mui/material/styles';
 import InlineError from '@/components/error/InlineError';
 import RouteErrorState from '@/components/error/RouteErrorState';
 import { tabletLandscapeMediaQuery } from '@/components/shell/shell-metrics';
+import BoardPaymentColumn from '@/components/board-payment/BoardPaymentColumn';
 import ConnectedWaiterCallButton from '@/components/waiter/ConnectedWaiterCallButton';
 import { useBoardMovement } from '@/hooks/use-board-movement';
 import { useBoardPayments } from '@/hooks/use-board-payments';
@@ -19,7 +20,6 @@ import BoardScreenSkeleton from './BoardScreenSkeleton';
 import RefreshBillButton from './RefreshBillButton';
 import BoardActionBar from './actions/BoardActionBar';
 import OrderMoreButton from './actions/OrderMoreButton';
-import PayBillButton from './actions/PayBillButton';
 import RequestBillAction from './actions/RequestBillAction';
 import BoardBillCard from './bill-card/BoardBillCard';
 import BoardBillAside from './layout/BoardBillAside';
@@ -169,7 +169,7 @@ const ReadyBoardScreen: React.FC<ReadyBoardScreenProps> = ({ sessionId, boardNum
                   action={<RequestBillAction movement={bill} />}
                 />
               }
-              payment={<PayBillButton movement={bill} />}
+              payment={<BoardPaymentColumn />}
               secondary={<OrderMoreButton />}
             />
             <BoardBillMain>
