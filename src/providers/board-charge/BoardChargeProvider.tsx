@@ -48,7 +48,7 @@ import {
   startAttempt,
   type ChargeAttempt,
 } from './charge-attempt';
-import { nextIdempotencyKey, withOutcome, type IdempotencyRecord } from './charge-idempotency';
+import { nextIdempotencyKey, readInstrumentToken, withOutcome, type IdempotencyRecord } from './charge-idempotency';
 import { chargeMessages } from './charge-messages';
 import { usePaymentToast } from './payment-toast';
 import { useBoardChargeEvents } from './use-board-charge-events';
@@ -72,10 +72,21 @@ export type StartChargeResult =
   | { kind: 'invalid' }
   | { kind: 'balance_changed'; remaining: Cents }
   | { kind: 'failed' }
+  /** O cartão retido não cabe mais no saldo: foi descartado, e a tentativa anterior não pode mais ser repetida. */
+  | { kind: 'held_unavailable' }
   /** Sem rede: nada foi tentado, e a tela diz que o pagamento pelo app precisa dela. */
   | { kind: 'offline' }
   /** Outra criação em voo, ou uma tentativa pendente de pé: nada foi tentado, e a tela não avisa de falha. */
   | { kind: 'ignored' };
+
+/** O conteúdo inteiro da tentativa sem resposta: o retry reenvia exatamente este, com a mesma chave. */
+export interface UnresolvedCard {
+  token: string;
+  brand: string;
+  person: string;
+  amount: Cents;
+  split_mode: SplitMode;
+}
 
 export interface BoardChargeValue {
   attempt: ChargeAttempt | null;
@@ -88,6 +99,12 @@ export interface BoardChargeValue {
   isCanceling: boolean;
   start: (input: StartChargeInput) => Promise<StartChargeResult>;
   cancel: () => Promise<void>;
+  /**
+   * O cartão da última criação que ficou sem resposta que conte: a cobrança pode ter nascido, e repetir exige a mesma
+   * chave e o mesmo token. Vive aqui, e não no passo, para sobreviver a fechar o passo e a girar o tablet.
+   */
+  unresolvedCard: UnresolvedCard | null;
+  discardUnresolvedCard: () => void;
   retryCode: () => void;
   openView: () => void;
   closeView: () => void;
@@ -115,7 +132,13 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
   const [isCreating, setIsCreating] = useState(false);
   const [isCanceling, setIsCanceling] = useState(false);
   const attemptRef = useRef<ChargeAttempt | null>(null);
-  const keyRef = useRef<IdempotencyRecord | null>(null);
+  const keyRef = useRef<Partial<Record<PaymentChannel, IdempotencyRecord>>>({});
+  const [unresolvedCard, setUnresolvedCardState] = useState<UnresolvedCard | null>(null);
+  const unresolvedCardRef = useRef<UnresolvedCard | null>(null);
+  const setUnresolvedCard = useCallback((card: UnresolvedCard | null) => {
+    unresolvedCardRef.current = card;
+    setUnresolvedCardState(card);
+  }, []);
   const isCreatingRef = useRef(false);
   const isCancelingRef = useRef(false);
   const attempt = stored !== null && stored.movementId === movementId ? stored : null;
@@ -140,6 +163,11 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
     },
     [dismissToast]
   );
+
+  useEffect(() => {
+    keyRef.current = {};
+    setUnresolvedCard(null);
+  }, [movementId, setUnresolvedCard]);
 
   useEffect(() => {
     if (attemptRef.current !== null && attemptRef.current.movementId !== movementId) {
@@ -240,10 +268,16 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
       amount: Cents,
       splitMode: SplitMode
     ): Promise<CreatedBoardCharge | null> => {
-      const content = { amount, split_mode: splitMode, person: input.person, channel: input.channel };
-      const record = nextIdempotencyKey(keyRef.current, content);
+      const content = {
+        amount,
+        split_mode: splitMode,
+        person: input.person,
+        channel: input.channel,
+        token: readInstrumentToken(input.instrument),
+      };
+      const record = nextIdempotencyKey(keyRef.current[input.channel] ?? null, content);
 
-      keyRef.current = record;
+      keyRef.current[input.channel] = record;
 
       const body = { amount, split_mode: splitMode, person: input.person, instrument: input.instrument };
       let lastError: unknown = null;
@@ -253,7 +287,10 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
         try {
           const created = await createBoardCharge(id, body, record.key);
 
-          keyRef.current = withOutcome(record, 'settled');
+          keyRef.current[input.channel] = withOutcome(record, 'settled');
+          if (input.channel === 'card') {
+            setUnresolvedCard(null);
+          }
 
           return created;
         } catch (error) {
@@ -268,12 +305,38 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
         }
       }
 
-      keyRef.current = withOutcome(record, isChargeKeyReusable(lastError) ? 'unresolved' : 'settled');
+      const isUnresolved = isChargeKeyReusable(lastError);
+
+      keyRef.current[input.channel] = withOutcome(record, isUnresolved ? 'unresolved' : 'settled');
+
+      if (input.channel === 'card' && input.instrument.kind === 'card') {
+        setUnresolvedCard(
+          isUnresolved
+            ? {
+                token: input.instrument.token,
+                brand: input.instrument.brand,
+                person: input.person,
+                amount,
+                split_mode: splitMode,
+              }
+            : null
+        );
+      }
 
       return null;
     },
-    []
+    [setUnresolvedCard]
   );
+
+  const discardUnresolvedCard = useCallback(() => {
+    const record = keyRef.current.card;
+
+    if (record !== undefined) {
+      keyRef.current.card = withOutcome(record, 'settled');
+    }
+
+    setUnresolvedCard(null);
+  }, [setUnresolvedCard]);
 
   const start = useCallback(
     async (input: StartChargeInput): Promise<StartChargeResult> => {
@@ -310,17 +373,46 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
           return { kind: 'failed' };
         }
 
-        const resolved = input.resolve(fresh);
+        const held = input.channel === 'card' ? unresolvedCardRef.current : null;
+        let created: CreatedBoardCharge | null;
 
-        if (!resolved.ok) {
-          return { kind: 'invalid' };
+        if (held !== null) {
+          // o retry é a tentativa anterior, por construção: o conteúdo e o cartão são os dela, e o que vale contra o saldo
+          // é ele, e não a escolha de agora
+          if (held.amount <= 0 || held.amount > remainingCents(fresh)) {
+            discardUnresolvedCard();
+
+            return { kind: 'held_unavailable' };
+          }
+
+          created = await postCharge(
+            movementId,
+            {
+              ...input,
+              person: held.person,
+              instrument: {
+                kind: 'card',
+                channel: 'card',
+                token: held.token,
+                brand: held.brand,
+              },
+            },
+            held.amount,
+            held.split_mode
+          );
+        } else {
+          const resolved = input.resolve(fresh);
+
+          if (!resolved.ok) {
+            return { kind: 'invalid' };
+          }
+
+          if (input.shownAmount !== null && resolved.amount !== input.shownAmount) {
+            return { kind: 'balance_changed', remaining: remainingCents(fresh) };
+          }
+
+          created = await postCharge(movementId, input, resolved.amount, resolved.split_mode);
         }
-
-        if (input.shownAmount !== null && resolved.amount !== input.shownAmount) {
-          return { kind: 'balance_changed', remaining: remainingCents(fresh) };
-        }
-
-        const created = await postCharge(movementId, input, resolved.amount, resolved.split_mode);
 
         if (created === null) {
           return { kind: 'failed' };
@@ -331,6 +423,10 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
         }
 
         queryClient.setQueryData(boardChargeQueryKey(movementId, created.id), toCachedCharge(created));
+        if (input.channel !== 'card') {
+          discardUnresolvedCard();
+        }
+
         commit(
           startAttempt({
             movementId,
@@ -349,7 +445,7 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
         setIsCreating(false);
       }
     },
-    [movementId, queryClient, postCharge, commit, applyStatus]
+    [movementId, queryClient, postCharge, commit, applyStatus, discardUnresolvedCard]
   );
 
   // a resposta do cancelamento chega depois: a tentativa pode ter terminado (ou sido trocada) enquanto o pedido voava
@@ -382,7 +478,7 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
     if (current.cancelToken === null) {
       dismiss();
       showToast({
-        message: chargeMessages.notCanceled(validUntil),
+        message: chargeMessages.notCanceled(validUntil, current.channel),
         variant: 'warning',
       });
 
@@ -412,14 +508,14 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
       } else if (failure === 'rejected') {
         dismiss();
         showToast({
-          message: chargeMessages.notCanceled(validUntil),
+          message: chargeMessages.notCanceled(validUntil, current.channel),
           variant: 'warning',
         });
       } else if (failure === 'not_found') {
         dismiss();
       } else {
         showToast({
-          message: chargeMessages.cancelFailed,
+          message: chargeMessages.cancelFailed(current.channel),
           variant: 'error',
           action: { label: chargeMessages.retry, onClick: () => void cancelRef.current() },
         });
@@ -464,6 +560,8 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
       isCanceling,
       start,
       cancel,
+      unresolvedCard,
+      discardUnresolvedCard,
       retryCode,
       openView,
       closeView,
@@ -478,6 +576,8 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
       isCanceling,
       start,
       cancel,
+      unresolvedCard,
+      discardUnresolvedCard,
       retryCode,
       openView,
       closeView,

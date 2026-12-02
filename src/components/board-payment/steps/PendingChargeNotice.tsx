@@ -7,6 +7,7 @@ import { useBoardCharge } from '@/providers/board-charge';
 import { fontFamilies, pxToRem, radii } from '@/theme';
 import { formatCents } from '@/helpers/money';
 import { boardPaymentMetrics } from '../board-payment-metrics';
+import { cardCopy } from '../card/card-copy';
 import { outcomeCopy } from '../outcome/outcome-copy';
 
 const Root = styled('div')(({ theme }) => ({
@@ -43,14 +44,20 @@ const PendingChargeNotice: React.FC = () => {
     return null;
   }
 
+  const isCard = attempt.channel === 'card';
+
   return (
     <Root>
       <Text role="status">
         <Icon name="progress_activity" size={boardPaymentMetrics.noticeIconSize} />
-        <span>{outcomeCopy.pendingNotice(formatCents(charge.amount))}</span>
+        <span>
+          {isCard
+            ? cardCopy.pendingNotice(formatCents(charge.amount))
+            : outcomeCopy.pendingNotice(formatCents(charge.amount))}
+        </span>
       </Text>
-      <Button variant="neutral" size="md" startIcon="qr_code_2" onClick={openView}>
-        {outcomeCopy.seePix}
+      <Button variant="neutral" size="md" startIcon={isCard ? 'credit_card' : 'qr_code_2'} onClick={openView}>
+        {isCard ? cardCopy.seePayment : outcomeCopy.seePix}
       </Button>
     </Root>
   );

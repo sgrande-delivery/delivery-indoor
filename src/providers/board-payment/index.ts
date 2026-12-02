@@ -1,2 +1,2 @@
 export { BoardPaymentProvider, useBoardPayment } from './BoardPaymentProvider';
-export type { BoardPaymentValue } from './BoardPaymentProvider';
+export type { BoardPaymentValue, CardStepInput } from './BoardPaymentProvider';

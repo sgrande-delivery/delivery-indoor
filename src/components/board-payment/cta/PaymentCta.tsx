@@ -6,10 +6,13 @@ import { formatCents } from '@/helpers/money';
 import { useBoardCharge } from '@/providers/board-charge';
 import { useBoardPayment } from '@/providers/board-payment';
 import { useIsOffline } from '@/providers/connectivity/ConnectivityProvider';
+import { isSamePayer } from '@/services/person-identity';
 import type { BoardPaymentOptions } from '@/types/board-payment';
+import { cardCopy } from '../card/card-copy';
 import { useResolvedAmount } from '../amount/use-resolved-amount';
 import { resolveSelectedMethod, type PaymentMethodOption } from '../options/payment-methods';
 import { usePayerName } from '../use-payer-name';
+import { usePaymentPlacement } from '../use-payment-placement';
 import { paymentCtaFor } from './payment-cta';
 import { useStartCharge } from './use-start-charge';
 
@@ -23,14 +26,16 @@ export interface PaymentCtaProps {
  * ao provider, que relê o saldo antes do `POST`. Com uma tentativa em curso ele não aparece: a espera ocupa o lugar.
  */
 const PaymentCta: React.FC<PaymentCtaProps> = ({ options, methods }) => {
-  const { method: preferred, markAmountAttempted } = useBoardPayment();
-  const { attempt, isCreating } = useBoardCharge();
+  const { method: preferred, markAmountAttempted, openCardStep } = useBoardPayment();
+  const { attempt, isCreating, unresolvedCard, discardUnresolvedCard } = useBoardCharge();
+  const { isPhone } = usePaymentPlacement();
   const isOffline = useIsOffline();
   const { resolved } = useResolvedAmount(options);
   const selectedKey = resolveSelectedMethod(preferred, methods);
   const cta =
     selectedKey === null ? null : paymentCtaFor(selectedKey, resolved.ok ? formatCents(resolved.amount) : null);
-  const payer = usePayerName(cta?.label ?? '');
+  const heldLabel = cta?.opensStep === 'card' && unresolvedCard !== null ? cardCopy.continueLabel : null;
+  const payer = usePayerName(heldLabel ?? cta?.label ?? '');
   const startCharge = useStartCharge();
 
   if (cta === null || attempt !== null) {
@@ -42,7 +47,16 @@ const PaymentCta: React.FC<PaymentCtaProps> = ({ options, methods }) => {
       return;
     }
 
-    if (!resolved.ok) {
+    const held = cta.opensStep === 'card' ? unresolvedCard : null;
+
+    // no celular o aparelho é da pessoa, e o retry de um cartão sem resposta é a mesma tentativa: ninguém é perguntado de novo
+    if (held !== null && isPhone) {
+      openCardStep({ person: held.person, shownAmount: held.amount });
+
+      return;
+    }
+
+    if (!resolved.ok && held === null) {
       markAmountAttempted();
 
       return;
@@ -51,6 +65,30 @@ const PaymentCta: React.FC<PaymentCtaProps> = ({ options, methods }) => {
     const person = await payer.ensureName();
 
     if (person === null) {
+      return;
+    }
+
+    // no tablet o nome é pedido a cada pagamento (RN-05): o retido só volta para quem o digitou, e outro nome é outra
+    // tentativa, com cartão e chave novos
+    if (held !== null) {
+      if (isSamePayer(person, held.person)) {
+        openCardStep({ person: held.person, shownAmount: held.amount });
+
+        return;
+      }
+
+      discardUnresolvedCard();
+    }
+
+    if (!resolved.ok) {
+      markAmountAttempted();
+
+      return;
+    }
+
+    if (cta.opensStep === 'card') {
+      openCardStep({ person, shownAmount: resolved.amount });
+
       return;
     }
 

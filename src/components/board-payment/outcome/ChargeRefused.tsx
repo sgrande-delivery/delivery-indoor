@@ -3,6 +3,8 @@
 import React from 'react';
 import { Button } from '@/components/ui';
 import { useBoardCharge } from '@/providers/board-charge';
+import { useBoardPayment } from '@/providers/board-payment';
+import { cardCopy } from '../card/card-copy';
 import { paymentCtaForChannel } from '../cta/payment-cta';
 import { useStartCharge } from '../cta/use-start-charge';
 import StepFrame, { type StepLayout } from '../steps/StepFrame';
@@ -23,6 +25,7 @@ export interface ChargeRefusedProps {
  */
 const ChargeRefused: React.FC<ChargeRefusedProps> = ({ step, layout }) => {
   const { isCreating } = useBoardCharge();
+  const { openCardStep } = useBoardPayment();
   const startCharge = useStartCharge();
   const reason = step.charge?.refusal_reason ?? null;
   const copy = resolveRefusalCopy(reason);
@@ -31,6 +34,16 @@ const ChargeRefused: React.FC<ChargeRefusedProps> = ({ step, layout }) => {
   const cta = paymentCtaForChannel(step.attempt.channel, null);
 
   function handleTryAgain(): void {
+    if (step.attempt.channel === 'card') {
+      if (step.charge !== undefined) {
+        openCardStep({ person: step.attempt.person, shownAmount: step.charge.amount });
+      }
+
+      step.dismiss();
+
+      return;
+    }
+
     if (cta === null || step.charge === undefined) {
       return;
     }
@@ -51,12 +64,12 @@ const ChargeRefused: React.FC<ChargeRefusedProps> = ({ step, layout }) => {
         <Button
           size="lg"
           fullWidth
-          startIcon="refresh"
+          startIcon={step.attempt.channel === 'card' ? 'credit_card' : 'refresh'}
           loading={isCreating}
           disabled={step.isOffline}
           onClick={handleTryAgain}
         >
-          {outcomeCopy.refusedTryAgain}
+          {step.attempt.channel === 'card' ? cardCopy.tryAnotherCard : outcomeCopy.refusedTryAgain}
         </Button>
         <Button variant="ghost" size="md" fullWidth onClick={step.dismiss}>
           {outcomeCopy.refusedOtherMethod}

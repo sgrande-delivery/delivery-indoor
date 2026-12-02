@@ -7,7 +7,14 @@ import { useBoardSession } from '@/providers/board-session';
 import { useIsOffline } from '@/providers/connectivity/ConnectivityProvider';
 import type { BoardCharge } from '@/types/board-payment';
 
-export type ChargePhase = 'waiting' | 'code-pending' | 'code-failed' | 'expired' | 'refused' | 'confirmed';
+export type ChargePhase =
+  | 'waiting'
+  | 'processing'
+  | 'code-pending'
+  | 'code-failed'
+  | 'expired'
+  | 'refused'
+  | 'confirmed';
 
 /** O que cada lugar da espera lê da tentativa: um só desenho de dados para as três esperas. */
 export interface ChargeStep {
@@ -42,6 +49,10 @@ export function resolveChargePhase(
 
   if (attempt.status === 'expired') {
     return 'expired';
+  }
+
+  if (attempt.channel === 'card') {
+    return 'processing';
   }
 
   if (charge?.pix !== undefined) {
