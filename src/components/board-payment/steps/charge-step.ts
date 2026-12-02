@@ -7,7 +7,7 @@ import { useBoardSession } from '@/providers/board-session';
 import { useIsOffline } from '@/providers/connectivity/ConnectivityProvider';
 import type { BoardCharge } from '@/types/board-payment';
 
-export type ChargePhase = 'waiting' | 'code-pending' | 'code-failed' | 'expired' | 'refused' | 'confirmed';
+export type ChargePhase = 'resuming' | 'waiting' | 'code-pending' | 'code-failed' | 'expired' | 'refused' | 'confirmed';
 
 /** O que cada lugar da espera lê da tentativa: um só desenho de dados para as três esperas. */
 export interface ChargeStep {
@@ -20,8 +20,11 @@ export interface ChargeStep {
   isOffline: boolean;
   isCanceling: boolean;
   isReading: boolean;
+  /** A leitura da cobrança pendente falhou com a rede de pé: a espera continua, e a tela avisa que não atualizou. */
+  isRefreshFailed: boolean;
   cancel: () => void;
   retryCode: () => void;
+  retryRead: () => void;
   dismiss: () => void;
   /** Fechar a espera pendente não cancela; fechar um desfecho encerra a tentativa, porque não há o que retomar. */
   close: () => void;
@@ -42,6 +45,11 @@ export function resolveChargePhase(
 
   if (attempt.status === 'expired') {
     return 'expired';
+  }
+
+  // a tentativa retomada do storage ainda não leu a cobrança: não há código para esperar, e "gerando" seria mentira
+  if (attempt.isResumed && charge === undefined) {
+    return 'resuming';
   }
 
   if (charge?.pix !== undefined) {
@@ -74,8 +82,10 @@ export function useChargeStep(): ChargeStep | null {
     isOffline,
     isCanceling: value.isCanceling,
     isReading: value.isReading,
+    isRefreshFailed: value.isReadFailed && !isOffline,
     cancel: () => void value.cancel(),
     retryCode: value.retryCode,
+    retryRead: value.retryRead,
     dismiss: value.dismiss,
     close: isChargeTerminal(attempt) ? value.dismiss : value.closeView,
   };

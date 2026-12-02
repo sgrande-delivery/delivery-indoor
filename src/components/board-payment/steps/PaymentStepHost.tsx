@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { tabletLandscapeMediaQuery, tabletShellMediaQuery } from '@/components/shell/shell-metrics';
@@ -24,6 +24,8 @@ const PaymentStepHost: React.FC = () => {
   const isTablet = useMediaQuery(tabletShellMediaQuery);
   const isLandscape = useMediaQuery(tabletLandscapeMediaQuery);
   const { attempt, openView, closeView } = useBoardCharge();
+  // `useMediaQuery` começa falso e só acorda depois da hidratação: até lá o tablet em `/board` não conta como lugar da espera
+  const [isFormatResolved, setIsFormatResolved] = useState(false);
   const openViewRef = useRef(openView);
   const chargeId = attempt?.chargeId ?? null;
   const isOnPaymentRoute = pathname === BOARD_PAYMENT_ROUTE;
@@ -34,6 +36,10 @@ const PaymentStepHost: React.FC = () => {
   useEffect(() => {
     openViewRef.current = openView;
   }, [openView]);
+
+  useEffect(() => {
+    setIsFormatResolved(true);
+  }, []);
 
   useEffect(() => {
     if (!isOnPaymentRoute) {
@@ -48,10 +54,10 @@ const PaymentStepHost: React.FC = () => {
   }, [chargeId, isOnPaymentRoute]);
 
   useEffect(() => {
-    if (isViewOpen && !isVisibleRoute) {
+    if (isFormatResolved && isViewOpen && !isVisibleRoute) {
       closeView();
     }
-  }, [isViewOpen, isVisibleRoute, closeView]);
+  }, [isFormatResolved, isViewOpen, isVisibleRoute, closeView]);
 
   useEffect(() => {
     if (isTerminal && !isViewOpen && isVisibleRoute) {

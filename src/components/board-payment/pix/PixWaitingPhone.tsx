@@ -3,6 +3,7 @@
 import React from 'react';
 import { styled } from '@mui/material/styles';
 import { elevations, fontFamilies, fontWeights, pxToRem } from '@/theme';
+import ChargeRefreshFailed from '../steps/ChargeRefreshFailed';
 import StepFrame from '../steps/StepFrame';
 import SwitchMethodButton from '../steps/SwitchMethodButton';
 import type { ChargeStep } from '../steps/charge-step';
@@ -94,6 +95,7 @@ const PixWaitingPhone: React.FC<PixWaitingProps> = ({ step, pix }) => {
         <Hint>{pixCopy.qrHint}</Hint>
       </AmountCard>
       <PixWaitingNote variant="card" />
+      <ChargeRefreshFailed step={step} />
       <PixHowToPay steps={pixCopy.stepsPhone} variant="list" />
     </StepFrame>
   );

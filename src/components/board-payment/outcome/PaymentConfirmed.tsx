@@ -70,7 +70,8 @@ function isMethodKey(channel: string): channel is PaymentMethodKey {
 
 /**
  * A confirmação do pagamento, só com o `paid` da própria cobrança. O objeto da cobrança não traz hora, forma nem pessoa:
- * "Forma" e "No nome de" vêm da tentativa, e "Confirmado às" só existe se este aparelho viu o `paid` ao vivo.
+ * "Forma" e "No nome de" vêm da tentativa, e "Confirmado às" só existe se este aparelho viu o `paid` ao vivo. O `paid`
+ * descoberto na volta (tentativa retomada do storage) não tem nome nem hora: o aparelho não os guardou nem viu.
  */
 const PaymentConfirmed: React.FC<PaymentConfirmedProps> = ({ step, layout }) => {
   const leaveToBoard = useLeaveToBoard();
@@ -99,7 +100,7 @@ const PaymentConfirmed: React.FC<PaymentConfirmedProps> = ({ step, layout }) => 
           {method !== null && <Icon name={method.icon} size={outcomeMetrics.card.methodIconSize} />}
           {method === null ? attempt.channel : method.name.page}
         </ReceiptRow>
-        <ReceiptRow label={outcomeCopy.inNameOf}>{attempt.person}</ReceiptRow>
+        {attempt.person !== null && <ReceiptRow label={outcomeCopy.inNameOf}>{attempt.person}</ReceiptRow>}
         {attempt.observedPaidAt !== null && (
           <ReceiptRow label={outcomeCopy.confirmedAt}>{formatClockTime(attempt.observedPaidAt)}</ReceiptRow>
         )}

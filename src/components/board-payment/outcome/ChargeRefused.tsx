@@ -11,6 +11,7 @@ import OutcomeActions from './OutcomeActions';
 import OutcomeHeading from './OutcomeHeading';
 import { outcomeCopy } from './outcome-copy';
 import { resolveRefusalCopy } from './refusal-copy';
+import { useRetryPerson } from './use-retry-person';
 
 export interface ChargeRefusedProps {
   step: ChargeStep;
@@ -30,39 +31,48 @@ const ChargeRefused: React.FC<ChargeRefusedProps> = ({ step, layout }) => {
   const isResolving = step.isReading && reason === null;
   const cta = paymentCtaForChannel(step.attempt.channel, null);
 
-  function handleTryAgain(): void {
+  const retry = useRetryPerson(step.attempt, cta?.label ?? '');
+
+  async function handleTryAgain(): Promise<void> {
     if (cta === null || step.charge === undefined) {
       return;
     }
 
-    void startCharge({ cta, person: step.attempt.person, shownAmount: step.charge.amount, isFromOutcome: true });
+    const person = await retry.ensurePerson();
+
+    if (person !== null) {
+      await startCharge({ cta, person, shownAmount: step.charge.amount, isFromOutcome: true });
+    }
   }
 
   return (
-    <StepFrame layout={layout} isCentered>
-      <OutcomeHeading
-        layout={layout}
-        tone="danger"
-        icon="error"
-        title={isResolving ? null : copy.title}
-        text={isResolving ? null : copy.support}
-      />
-      <OutcomeActions>
-        <Button
-          size="lg"
-          fullWidth
-          startIcon="refresh"
-          loading={isCreating}
-          disabled={step.isOffline}
-          onClick={handleTryAgain}
-        >
-          {outcomeCopy.refusedTryAgain}
-        </Button>
-        <Button variant="ghost" size="md" fullWidth onClick={step.dismiss}>
-          {outcomeCopy.refusedOtherMethod}
-        </Button>
-      </OutcomeActions>
-    </StepFrame>
+    <>
+      <StepFrame layout={layout} isCentered>
+        <OutcomeHeading
+          layout={layout}
+          tone="danger"
+          icon="error"
+          title={isResolving ? null : copy.title}
+          text={isResolving ? null : copy.support}
+        />
+        <OutcomeActions>
+          <Button
+            size="lg"
+            fullWidth
+            startIcon="refresh"
+            loading={isCreating}
+            disabled={step.isOffline}
+            onClick={() => void handleTryAgain()}
+          >
+            {outcomeCopy.refusedTryAgain}
+          </Button>
+          <Button variant="ghost" size="md" fullWidth onClick={step.dismiss}>
+            {outcomeCopy.refusedOtherMethod}
+          </Button>
+        </OutcomeActions>
+      </StepFrame>
+      {retry.dialog}
+    </>
   );
 };
 

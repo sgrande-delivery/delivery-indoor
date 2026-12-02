@@ -5,12 +5,23 @@ import { formatCents } from '@/helpers/money';
 import { PAY_OFFLINE_MESSAGE } from '@/helpers/pay-offline-copy';
 import { useBoardPayment } from '@/providers/board-payment';
 import { useBoardCharge, type AmountResolution } from '@/providers/board-charge';
+import { chargeFailureCopy } from '@/providers/board-charge/charge-failure-copy';
 import { usePaymentToast } from '@/providers/board-charge/payment-toast';
 import type { BoardPaymentOptions, Cents } from '@/types/board-payment';
 import { computeResolvedAmount } from '../amount/use-resolved-amount';
+import { isPayable, resolvePaymentMethods } from '../options/payment-methods';
 import { outcomeCopy } from '../outcome/outcome-copy';
 import { pixCopy } from '../pix/pix-copy';
 import type { PaymentCtaSpec } from './payment-cta';
+
+/** A frase própria da recusa traduzida não mostra o código; a falha sem resposta, o 5xx e o código fora do mapa mostram. */
+function failureMessage(result: { code: string | null; message?: string }): string {
+  if (result.message !== undefined) {
+    return result.message;
+  }
+
+  return result.code === null ? outcomeCopy.generateFailed : `${outcomeCopy.generateFailed} ${result.code}`;
+}
 
 export interface StartChargeArgs {
   cta: PaymentCtaSpec;
@@ -43,6 +54,7 @@ export function useStartCharge(): (args: StartChargeArgs) => Promise<void> {
         person: args.person,
         shownAmount: args.shownAmount,
         resolve,
+        hasPayableMethod: options => resolvePaymentMethods(options).some(isPayable),
       });
 
       if (result.kind === 'created' || result.kind === 'ignored') {
@@ -65,9 +77,29 @@ export function useStartCharge(): (args: StartChargeArgs) => Promise<void> {
         return;
       }
 
+      if (result.kind === 'throttled') {
+        showAfterRender({ message: chargeFailureCopy.throttled, variant: 'warning' });
+
+        return;
+      }
+
+      if (result.kind === 'table_gone') {
+        return;
+      }
+
+      if (result.kind === 'state_changed') {
+        if (args.isFromOutcome) {
+          dismiss();
+        }
+
+        return;
+      }
+
       if (result.kind === 'balance_changed') {
         if (args.isFromOutcome) {
           dismiss();
+        } else if (result.isAmountInvalid) {
+          markAmountAttempted();
         }
 
         showAfterRender({ message: outcomeCopy.balanceChanged(formatCents(result.remaining)), variant: 'info' });
@@ -76,9 +108,11 @@ export function useStartCharge(): (args: StartChargeArgs) => Promise<void> {
       }
 
       showAfterRender({
-        message: outcomeCopy.generateFailed,
+        message: failureMessage(result),
         variant: 'error',
-        action: { label: pixCopy.retry, onClick: () => void startCharge(args) },
+        ...(result.message === undefined && {
+          action: { label: pixCopy.retry, onClick: () => void startCharge(args) },
+        }),
       });
     },
     [amountChoice, dismiss, markAmountAttempted, showAfterRender, start]

@@ -8,6 +8,7 @@ import PixExpired from '../pix/PixExpired';
 import PixWaitingFullScreen from '../pix/PixWaitingFullScreen';
 import PixWaitingPanel from '../pix/PixWaitingPanel';
 import PixWaitingPhone from '../pix/PixWaitingPhone';
+import ChargeResuming from './ChargeResuming';
 import type { ChargeStep } from './charge-step';
 import type { StepLayout } from './StepFrame';
 
@@ -30,6 +31,10 @@ const ChargeStepContent: React.FC<ChargeStepContentProps> = ({ step, layout }) =
 
   if (phase === 'expired') {
     return <PixExpired step={step} layout={layout} />;
+  }
+
+  if (phase === 'resuming') {
+    return <ChargeResuming step={step} layout={layout} />;
   }
 
   if (phase === 'code-pending' || phase === 'code-failed' || charge?.pix === undefined) {

@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { styled } from '@mui/material/styles';
 import { fontFamilies, fontWeights, pxToRem } from '@/theme';
+import ChargeRefreshFailed from '../steps/ChargeRefreshFailed';
 import StepFrame from '../steps/StepFrame';
 import SwitchMethodButton from '../steps/SwitchMethodButton';
 import { pixCopy } from './pix-copy';
@@ -81,6 +82,7 @@ const PixWaitingPanel: React.FC<PixWaitingProps> = ({ step, pix }) => {
         <PixExpiryPill expiresAt={step.charge?.expires_at ?? null} />
       </AmountRow>
       <PixWaitingNote variant="field" />
+      <ChargeRefreshFailed step={step} />
     </StepFrame>
   );
 };

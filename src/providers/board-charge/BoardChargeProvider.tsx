@@ -16,6 +16,8 @@ import { parseBoardTimestamp } from '@/components/board/board-time';
 import { formatClockTime } from '@/helpers/clock-time';
 import { useBoardPayment } from '@/providers/board-payment';
 import { useBoardSession } from '@/providers/board-session';
+import { boardMovementQueryKey } from '@/services/board-movement';
+import { resolveErrorCode } from '@/services/http-error-code';
 import {
   boardChargeQueryKey,
   cancelBoardCharge,
@@ -45,15 +47,22 @@ import {
   applyChargeStatus,
   closeView as closeAttemptView,
   openView as openAttemptView,
+  settleResume,
   startAttempt,
   type ChargeAttempt,
 } from './charge-attempt';
+import { classifyReadFailure, isMovementGoneFailure } from './charge-failure';
+import { chargeFailureCopy } from './charge-failure-copy';
 import { nextIdempotencyKey, withOutcome, type IdempotencyRecord } from './charge-idempotency';
 import { chargeMessages } from './charge-messages';
+import { forgetChargeRecord, rememberChargeRecord } from './charge-record';
+import { resolveCreateFailure } from './create-failure';
 import { usePaymentToast } from './payment-toast';
 import { useBoardChargeEvents } from './use-board-charge-events';
 import { useBoardChargeQuery } from './use-board-charge-query';
 import { useChargeSafetyNet } from './use-charge-safety-net';
+import { useRecheckMovement } from './use-recheck-movement';
+import { useResumeCharge } from './use-resume-charge';
 
 export type AmountResolution = { ok: true; amount: Cents; split_mode: SplitMode } | { ok: false };
 
@@ -65,13 +74,20 @@ export interface StartChargeInput {
   shownAmount: Cents | null;
   /** O valor de agora contra o saldo relido: a escolha do cliente resolvida de novo. */
   resolve: (options: BoardPaymentOptions) => AmountResolution;
+  /** Se a releitura ainda tem forma pagável: regra da tela de opções, emprestada por quem chama. */
+  hasPayableMethod: (options: BoardPaymentOptions) => boolean;
 }
 
 export type StartChargeResult =
   | { kind: 'created' }
   | { kind: 'invalid' }
-  | { kind: 'balance_changed'; remaining: Cents }
-  | { kind: 'failed' }
+  | { kind: 'balance_changed'; remaining: Cents; isAmountInvalid?: boolean }
+  | { kind: 'failed'; code: string | null; message?: string }
+  | { kind: 'throttled' }
+  /** A releitura mostrou a mesa encerrada: o portão da sessão troca a tela, e não há toast. */
+  | { kind: 'table_gone' }
+  /** A releitura da conta mudou o estado (paga, sem forma pagável): a tela já virou o que cabe, e não há toast. */
+  | { kind: 'state_changed' }
   /** Sem rede: nada foi tentado, e a tela diz que o pagamento pelo app precisa dela. */
   | { kind: 'offline' }
   /** Outra criação em voo, ou uma tentativa pendente de pé: nada foi tentado, e a tela não avisa de falha. */
@@ -86,9 +102,13 @@ export interface BoardChargeValue {
   isCodeExhausted: boolean;
   isCreating: boolean;
   isCanceling: boolean;
+  /** A leitura da cobrança pendente falhou (rede, 5xx): a espera continua, e a tela diz que não atualizou. */
+  isReadFailed: boolean;
   start: (input: StartChargeInput) => Promise<StartChargeResult>;
   cancel: () => Promise<void>;
   retryCode: () => void;
+  /** Lê a cobrança de novo, para o "Tentar de novo" da leitura que falhou. */
+  retryRead: () => void;
   openView: () => void;
   closeView: () => void;
   /** Encerra a tentativa e limpa o que ela guardou. */
@@ -102,8 +122,9 @@ function sleep(milliseconds: number): Promise<void> {
 }
 
 /**
- * A tentativa de cobrança deste aparelho, uma por vez e só em memória: nada vai para storage, e o `cancel_token` não
- * entra no cache. Mora acima das rotas: navegar e girar o tablet não a perdem.
+ * A tentativa de cobrança deste aparelho, uma por vez, em memória. O que sobrevive ao reload é o registro do
+ * `sessionStorage` (`charge-record.ts`), que o boot lê e a leitura da cobrança confirma. O `cancel_token` não entra no
+ * cache. Mora acima das rotas: navegar e girar o tablet não a perdem.
  */
 export function BoardChargeProvider({ children }: PropsWithChildren): React.ReactElement {
   const session = useBoardSession();
@@ -115,6 +136,7 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
   const [isCreating, setIsCreating] = useState(false);
   const [isCanceling, setIsCanceling] = useState(false);
   const attemptRef = useRef<ChargeAttempt | null>(null);
+  const createErrorRef = useRef<unknown>(null);
   const keyRef = useRef<IdempotencyRecord | null>(null);
   const isCreatingRef = useRef(false);
   const isCancelingRef = useRef(false);
@@ -147,15 +169,24 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
     }
   }, [movementId, commit]);
 
+  const getAttempt = useCallback(() => attemptRef.current, []);
+
+  useResumeCharge({ getAttempt, commit });
+
   const query = useBoardChargeQuery(attempt);
   const charge = attempt === null ? undefined : query.data;
   const { refetch } = query;
 
   const read = useCallback(() => refetch({ cancelRefetch: false }), [refetch]);
 
+  // a tentativa retomada sem o objeto da cobrança ainda não sabe o que espera: o código e a expiração só têm sentido depois da leitura
+  const isAwaitingFirstRead = attempt?.isResumed === true && charge === undefined;
+
+  useRecheckMovement(movementId, attempt !== null && !isTerminalChargeStatus(attempt.status));
+
   const { isCodeExhausted } = useChargeSafetyNet({
     chargeId: attempt?.chargeId ?? null,
-    isPending: attempt?.status === 'pending',
+    isPending: attempt?.status === 'pending' && !isAwaitingFirstRead,
     hasCode: charge?.pix !== undefined,
     expiresAt: charge?.expires_at ?? null,
     read,
@@ -169,6 +200,7 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
     }
 
     commit(null);
+    forgetChargeRecord(previous.movementId, previous.chargeId);
     queryClient.removeQueries({ queryKey: boardChargeQueryKey(previous.movementId, previous.chargeId) });
     void queryClient.invalidateQueries({ queryKey: boardPaymentOptionsQueryKey(previous.movementId) });
   }, [commit, queryClient]);
@@ -194,6 +226,10 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
         return;
       }
 
+      if (isTerminalChargeStatus(next.status)) {
+        forgetChargeRecord(next.movementId, next.chargeId);
+      }
+
       commit(next);
 
       if (next.status === 'paid') {
@@ -214,10 +250,43 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
   const chargeStatus = charge?.status;
 
   useEffect(() => {
-    if (chargeStatus !== undefined) {
-      applyStatus(chargeStatus);
+    if (chargeStatus === undefined) {
+      return;
     }
-  }, [chargeStatus, applyStatus]);
+
+    applyStatus(chargeStatus);
+
+    const current = attemptRef.current;
+
+    if (current !== null && current.isResumed && !isTerminalChargeStatus(current.status)) {
+      commit(settleResume(current));
+    }
+  }, [chargeStatus, applyStatus, commit]);
+
+  const readError = query.isError ? query.error : null;
+  const isReadNotFound = readError !== null && classifyReadFailure(readError) === 'not_found';
+
+  // o 404 da leitura é "não existe para esta mesa": a tentativa pendente sai. Na retomada a pessoa não esperava nada, e
+  // o toast só explicaria um pagamento que ela nem sabia que estava lá.
+  useEffect(() => {
+    const current = attemptRef.current;
+
+    if (!isReadNotFound || current === null || isTerminalChargeStatus(current.status)) {
+      return;
+    }
+
+    if (isMovementGoneFailure(readError)) {
+      void queryClient.invalidateQueries({ queryKey: boardMovementQueryKey(current.movementId) });
+    }
+
+    dismiss();
+
+    if (!current.isResumed) {
+      showToast({ message: chargeFailureCopy.chargeNotFound, variant: 'warning' });
+    }
+  }, [isReadNotFound, readError, dismiss, queryClient, showToast]);
+
+  const isReadFailed = readError !== null && !isReadNotFound && attempt?.status === 'pending';
 
   useBoardChargeEvents({
     movementId,
@@ -269,6 +338,7 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
       }
 
       keyRef.current = withOutcome(record, isChargeKeyReusable(lastError) ? 'unresolved' : 'settled');
+      createErrorRef.current = lastError;
 
       return null;
     },
@@ -306,8 +376,8 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
             staleTime: 0,
             networkMode: 'always',
           });
-        } catch {
-          return { kind: 'failed' };
+        } catch (error) {
+          return { kind: 'failed', code: resolveErrorCode(error) };
         }
 
         const resolved = input.resolve(fresh);
@@ -323,8 +393,24 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
         const created = await postCharge(movementId, input, resolved.amount, resolved.split_mode);
 
         if (created === null) {
-          return { kind: 'failed' };
+          return await resolveCreateFailure({
+            error: createErrorRef.current,
+            queryClient,
+            movementId,
+            sentAmount: resolved.amount,
+            resolve: input.resolve,
+            hasPayableMethod: input.hasPayableMethod,
+          });
         }
+
+        rememberChargeRecord(movementId, {
+          v: 1,
+          charge_id: created.id,
+          cancel_token: created.cancel_token,
+          channel: input.channel,
+          split_mode: resolved.split_mode,
+          created_at: Date.now(),
+        });
 
         if (previous !== null) {
           queryClient.removeQueries({ queryKey: boardChargeQueryKey(previous.movementId, previous.chargeId) });
@@ -462,9 +548,11 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
       isCodeExhausted,
       isCreating,
       isCanceling,
+      isReadFailed,
       start,
       cancel,
       retryCode,
+      retryRead: retryCode,
       openView,
       closeView,
       dismiss,
@@ -476,6 +564,7 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
       isCodeExhausted,
       isCreating,
       isCanceling,
+      isReadFailed,
       start,
       cancel,
       retryCode,

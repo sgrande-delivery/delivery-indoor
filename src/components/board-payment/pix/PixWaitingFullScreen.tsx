@@ -3,6 +3,7 @@
 import React from 'react';
 import { styled } from '@mui/material/styles';
 import { elevations, fontFamilies, fontWeights, pxToRem, typographyTokens } from '@/theme';
+import ChargeRefreshFailed from '../steps/ChargeRefreshFailed';
 import StepFrame from '../steps/StepFrame';
 import SwitchMethodButton from '../steps/SwitchMethodButton';
 import { pixCopy } from './pix-copy';
@@ -73,6 +74,7 @@ const PixWaitingFullScreen: React.FC<PixWaitingProps> = ({ step, pix }) => {
       </QrShadow>
       <PixHowToPay steps={pixCopy.stepsTablet} variant="badge" />
       <PixWaitingNote variant="pill" />
+      <ChargeRefreshFailed step={step} />
       <Note>{pixCopy.waitingTablet}</Note>
     </StepFrame>
   );

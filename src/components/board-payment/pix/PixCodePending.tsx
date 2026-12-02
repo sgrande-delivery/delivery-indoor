@@ -4,6 +4,7 @@ import React from 'react';
 import { styled } from '@mui/material/styles';
 import { Button, Icon } from '@/components/ui';
 import { fontFamilies, pxToRem, typographyTokens } from '@/theme';
+import ChargeRefreshFailed from '../steps/ChargeRefreshFailed';
 import StepFrame, { type StepLayout } from '../steps/StepFrame';
 import SwitchMethodButton from '../steps/SwitchMethodButton';
 import type { ChargeStep } from '../steps/charge-step';
@@ -74,6 +75,7 @@ const PixCodePending: React.FC<PixCodePendingProps> = ({ step, layout, isFailed 
           <Title>{isFailed ? pixCopy.codeFailed : pixCopy.generating}</Title>
           {!isFailed && <Note>{pixCopy.generatingNote}</Note>}
         </div>
+        <ChargeRefreshFailed step={step} />
         <Actions>
           {isFailed && (
             <Button size="lg" startIcon="refresh" onClick={step.retryCode}>

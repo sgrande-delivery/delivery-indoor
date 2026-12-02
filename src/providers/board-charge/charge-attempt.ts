@@ -1,5 +1,6 @@
 import { isKnownChargeStatus, isTerminalChargeStatus } from '@/services/board-charge';
 import type { BoardChargeStatus, PaymentChannel } from '@/types/board-payment';
+import type { ChargeRecord } from './charge-record';
 
 export interface ChargeAttempt {
   movementId: string;
@@ -7,8 +8,8 @@ export interface ChargeAttempt {
   channel: PaymentChannel;
   /** Do 201, e só em memória: é a prova de que este aparelho criou a cobrança. */
   cancelToken: string | null;
-  /** O nome mandado; só em memória. */
-  person: string;
+  /** O nome mandado; só em memória. `null` na tentativa retomada: o nome não vai para o storage. */
+  person: string | null;
   /** Relógio local, para "Cobrança gerada às". */
   createdAt: number;
   /** O último visto; terminal é final. */
@@ -17,6 +18,8 @@ export interface ChargeAttempt {
   observedPaidAt: number | null;
   /** A espera pode ser fechada sem perder a cobrança. */
   isViewOpen: boolean;
+  /** Retomada do storage e ainda sem a primeira leitura: o `paid` que ela traz não foi visto por este aparelho. */
+  isResumed: boolean;
 }
 
 export interface StartAttemptInput {
@@ -39,7 +42,32 @@ export function startAttempt(input: StartAttemptInput): ChargeAttempt {
     status: 'pending',
     observedPaidAt: null,
     isViewOpen: true,
+    isResumed: false,
   };
+}
+
+/**
+ * A tentativa que o registro do storage lembra: o registro diz que este aparelho criou a cobrança, e nada sobre o estado
+ * dela, então nasce `pending` e a leitura decide. A espera só abre se a pessoa já está na página de pagamento.
+ */
+export function resumeAttempt(movementId: string, record: ChargeRecord, isOnPaymentRoute: boolean): ChargeAttempt {
+  return {
+    movementId,
+    chargeId: record.charge_id,
+    channel: record.channel,
+    cancelToken: record.cancel_token,
+    person: null,
+    createdAt: record.created_at,
+    status: 'pending',
+    observedPaidAt: null,
+    isViewOpen: isOnPaymentRoute,
+    isResumed: true,
+  };
+}
+
+/** A primeira leitura respondeu e a cobrança segue pendente: dali em diante o que chega, este aparelho viu chegar. */
+export function settleResume(attempt: ChargeAttempt): ChargeAttempt {
+  return attempt.isResumed ? { ...attempt, isResumed: false } : attempt;
 }
 
 /**
@@ -54,7 +82,7 @@ export function applyChargeStatus(attempt: ChargeAttempt, status: string, now: n
   return {
     ...attempt,
     status,
-    observedPaidAt: status === 'paid' && attempt.isViewOpen ? now : attempt.observedPaidAt,
+    observedPaidAt: status === 'paid' && attempt.isViewOpen && !attempt.isResumed ? now : attempt.observedPaidAt,
   };
 }
 

@@ -4,6 +4,7 @@ import React from 'react';
 import { styled } from '@mui/material/styles';
 import { Button, Icon } from '@/components/ui';
 import { useBoardCharge } from '@/providers/board-charge';
+import { chargeFailureCopy } from '@/providers/board-charge/charge-failure-copy';
 import { fontFamilies, pxToRem, radii } from '@/theme';
 import { formatCents } from '@/helpers/money';
 import { boardPaymentMetrics } from '../board-payment-metrics';
@@ -39,7 +40,7 @@ const Text = styled('p')(({ theme }) => ({
 const PendingChargeNotice: React.FC = () => {
   const { attempt, charge, openView } = useBoardCharge();
 
-  if (attempt === null || charge === undefined) {
+  if (attempt === null) {
     return null;
   }
 
@@ -47,7 +48,9 @@ const PendingChargeNotice: React.FC = () => {
     <Root>
       <Text role="status">
         <Icon name="progress_activity" size={boardPaymentMetrics.noticeIconSize} />
-        <span>{outcomeCopy.pendingNotice(formatCents(charge.amount))}</span>
+        <span>
+          {charge === undefined ? chargeFailureCopy.resuming : outcomeCopy.pendingNotice(formatCents(charge.amount))}
+        </span>
       </Text>
       <Button variant="neutral" size="md" startIcon="qr_code_2" onClick={openView}>
         {outcomeCopy.seePix}
