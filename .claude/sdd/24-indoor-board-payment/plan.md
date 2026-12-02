@@ -62,7 +62,7 @@ Onde o artboard diverge do primitivo, vale o primitivo, como na #38 e na #43: o 
 | 03 | Pix: cobrança, copia e cola no celular, QR no tablet, espera, troca de forma e confirmação | [#63](https://github.com/sgrande-delivery/delivery-indoor/issues/63) | [63-board-pix-charge-wait.md](./tasks/63-board-pix-charge-wait.md) | 01, 02, #22 (02), #23 (07) | shipped |
 | 04 | Cartão de crédito com coletor tokenizado e copy de recusa | [#64](https://github.com/sgrande-delivery/delivery-indoor/issues/64) | [64-board-card-charge-collector.md](./tasks/64-board-card-charge-collector.md) | 03 | pendente |
 | 05 | Carteiras (Google Pay e NuPay), com o caminho por QR no tablet | [#65](https://github.com/sgrande-delivery/delivery-indoor/issues/65) | [65-board-wallet-charges.md](./tasks/65-board-wallet-charges.md) | 03, 04 | pendente; **o Google Pay no tablet está parado por divergência** (decisão pendente 8 da spec) |
-| 06 | Conclusão: cobrança pendente retomada, conta paga e erros da cobrança | [#66](https://github.com/sgrande-delivery/delivery-indoor/issues/66) | [66-board-charge-resume-errors.md](./tasks/66-board-charge-resume-errors.md) | 03, #23 (05 e 08) | executada |
+| 06 | Conclusão: cobrança pendente retomada, conta paga e erros da cobrança | [#66](https://github.com/sgrande-delivery/delivery-indoor/issues/66) | [66-board-charge-resume-errors.md](./tasks/66-board-charge-resume-errors.md) | 03, #23 (05 e 08) | shipped |
 
 Status: `a especificar` → `pendente` → `executada` → `shipped`.
 

@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** 03 ([#63](https://github.com/sgrande-delivery/delivery-indoor/issues/63)); #23 — linhas 05 ([#57](https://github.com/sgrande-delivery/delivery-indoor/issues/57), estado de conta paga no celular e no tablet em pé) e 08 ([#60](https://github.com/sgrande-delivery/delivery-indoor/issues/60), o bloco de encerramento do tablet deitado)
-**Status:** executada
+**Status:** shipped
 **Alinhado a #23 (#57, #60) e à #61 (2026-11-23):** a rota é `/board/payment` (#59); o bloco de encerramento do tablet deitado é da #60 (RF-19), e não da #57, que é a conta paga do celular e do tablet em pé, e a #60 entra na dependência; e a regra "a coluna não desenha o estado `paid`" saiu daqui para a #61, que cria a coluna, pelo contrato do lugar `payment` da #60. Aqui fica a confirmação por cima do encerramento (decisão 7).
 
 ## Objetivo
