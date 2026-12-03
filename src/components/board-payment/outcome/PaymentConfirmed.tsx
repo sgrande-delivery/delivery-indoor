@@ -7,6 +7,7 @@ import ConnectedWaiterCallButton from '@/components/waiter/ConnectedWaiterCallBu
 import { formatClockTime } from '@/helpers/clock-time';
 import { elevations, fontFamilies, fontWeights, pxToRem } from '@/theme';
 import type { PaymentMethodKey } from '@/types/board-payment';
+import { cardCopy } from '../card/card-copy';
 import { paymentMethodCopy } from '../options/payment-method-copy';
 import StepFrame, { type StepLayout } from '../steps/StepFrame';
 import { useLeaveToBoard } from '../steps/use-leave-to-board';
@@ -89,7 +90,7 @@ const PaymentConfirmed: React.FC<PaymentConfirmedProps> = ({ step, layout }) => 
         tone="success"
         icon="check_circle"
         title={outcomeCopy.confirmedTitle}
-        text={outcomeCopy.confirmedText}
+        text={attempt.channel === 'card' ? cardCopy.confirmedText : outcomeCopy.confirmedText}
       />
       <Receipt>
         <ReceiptRow label={outcomeCopy.amountPaid}>
@@ -98,7 +99,7 @@ const PaymentConfirmed: React.FC<PaymentConfirmedProps> = ({ step, layout }) => 
         <Divider />
         <ReceiptRow label={outcomeCopy.method}>
           {method !== null && <Icon name={method.icon} size={outcomeMetrics.card.methodIconSize} />}
-          {method === null ? attempt.channel : method.name.page}
+          {method === null ? attempt.channel : method.name.sheet}
         </ReceiptRow>
         {attempt.person !== null && <ReceiptRow label={outcomeCopy.inNameOf}>{attempt.person}</ReceiptRow>}
         {attempt.observedPaidAt !== null && (

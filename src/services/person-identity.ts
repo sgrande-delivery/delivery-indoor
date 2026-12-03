@@ -10,6 +10,11 @@ export function normalizePersonName(raw: string): string {
   return raw.trim().replace(/\s+/g, ' ').slice(0, PERSON_NAME_MAX_LENGTH).trim();
 }
 
+/** Mesma pessoa, sem diferenciar maiúsculas nem espaços repetidos. */
+export function isSamePayer(left: string, right: string): boolean {
+  return normalizePersonName(left).toLowerCase() === normalizePersonName(right).toLowerCase();
+}
+
 export function isValidPersonName(raw: string): boolean {
   return normalizePersonName(raw).length > 0;
 }

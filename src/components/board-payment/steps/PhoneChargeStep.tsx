@@ -4,6 +4,7 @@ import React from 'react';
 import { styled } from '@mui/material/styles';
 import { IconButton } from '@/components/ui';
 import { fontFamilies, pxToRem, typographyTokens } from '@/theme';
+import { cardCopy } from '../card/card-copy';
 import { pixCopy } from '../pix/pix-copy';
 import { pixMetrics } from '../pix/pix-metrics';
 import ChargeStepContent from './ChargeStepContent';
@@ -68,7 +69,7 @@ const PhoneChargeStep: React.FC = () => {
       <Header>
         <IconButton icon="close" variant="neutral" aria-label={pixCopy.closeLabel} onClick={handleClose} />
         <Heading>
-          <Title>{pixCopy.title}</Title>
+          <Title>{step.attempt.channel === 'card' ? cardCopy.title : pixCopy.title}</Title>
           {subtitle !== '' && <Subtitle>{subtitle}</Subtitle>}
         </Heading>
       </Header>

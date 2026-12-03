@@ -4,6 +4,7 @@ import React from 'react';
 import { styled } from '@mui/material/styles';
 import BoardScreen from '@/components/board/BoardScreen';
 import { useBoardCharge } from '@/providers/board-charge';
+import { useBoardPayment } from '@/providers/board-payment';
 import { phoneOnlyStyle, tabletOnlyStyle } from '@/components/board/layout/format-visibility';
 import BoardPaymentPage from './BoardPaymentPage';
 import BoardPaymentSheet from './BoardPaymentSheet';
@@ -26,6 +27,7 @@ const TabletSlot = styled('div')({
 const BoardPaymentRoute: React.FC = () => {
   const { isSheet } = usePaymentPlacement();
   const { attempt } = useBoardCharge();
+  const { step } = useBoardPayment();
 
   return (
     <>
@@ -35,7 +37,7 @@ const BoardPaymentRoute: React.FC = () => {
       <TabletSlot>
         <BoardScreen />
       </TabletSlot>
-      {isSheet && attempt === null && <BoardPaymentSheet />}
+      {isSheet && attempt === null && step === 'form' && <BoardPaymentSheet />}
     </>
   );
 };

@@ -10,6 +10,7 @@ import { SheetBackdrop } from '@/components/ui/Sheet';
 import { formatClockTime } from '@/helpers/clock-time';
 import { REDUCED_MOTION_QUERY } from '@/helpers/reduced-motion';
 import { dialogMetrics, fontFamilies, pxToRem, typographyTokens } from '@/theme';
+import { cardCopy } from '../card/card-copy';
 import PixExpiryPill from '../pix/PixExpiryPill';
 import { pixCopy } from '../pix/pix-copy';
 import { pixMetrics } from '../pix/pix-metrics';
@@ -74,6 +75,7 @@ const PaymentFullScreen: React.FC = () => {
     return null;
   }
 
+  const isCard = step.attempt.channel === 'card';
   const hasHeader = step.phase !== 'confirmed';
 
   function handleClose(): void {
@@ -94,13 +96,15 @@ const PaymentFullScreen: React.FC = () => {
       }}
     >
       <PanelTransition in reducedMotion={isReducedMotion}>
-        <Panel role="dialog" aria-modal="true" aria-label={pixCopy.title}>
+        <Panel role="dialog" aria-modal="true" aria-label={isCard ? cardCopy.title : pixCopy.title}>
           {hasHeader && (
             <Header>
               <IconButton icon="close" variant="neutral" aria-label={pixCopy.closeLabel} onClick={handleClose} />
               <Heading>
-                <Eyebrow>{pixCopy.fullscreenEyebrow(step.boardNumber)}</Eyebrow>
-                <GeneratedAt>{pixCopy.generatedAt(formatClockTime(step.attempt.createdAt))}</GeneratedAt>
+                <Eyebrow>
+                  {isCard ? cardCopy.fullscreenEyebrow(step.boardNumber) : pixCopy.fullscreenEyebrow(step.boardNumber)}
+                </Eyebrow>
+                {!isCard && <GeneratedAt>{pixCopy.generatedAt(formatClockTime(step.attempt.createdAt))}</GeneratedAt>}
               </Heading>
               {step.phase === 'waiting' && (
                 <PixExpiryPill expiresAt={step.charge?.expires_at ?? null} tone="outline" hasLabel={false} />

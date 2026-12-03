@@ -5,11 +5,14 @@ export interface PaymentCtaSpec {
   label: string;
   icon: IconName;
   channel: PaymentChannel;
-  instrument: ChargeInstrument;
+  /** `null` quando o instrumento só existe depois de um passo: o token do cartão nasce no coletor. */
+  instrument: ChargeInstrument | null;
+  /** O passo que o toque abre antes da cobrança, em vez de criá-la. */
+  opensStep: 'card' | null;
 }
 
 /**
- * O CTA de cada forma. Só o Pix está registrado: o cartão e as carteiras entram aqui com o passo deles, e até lá, com
+ * O CTA de cada forma. Pix e cartão estão registrados: as carteiras entram aqui com o passo delas, e até lá, com
  * outra forma marcada, o rodapé não tem CTA.
  */
 export function paymentCtaFor(method: PaymentMethodKey, amountLabel: string | null): PaymentCtaSpec | null {
@@ -19,6 +22,17 @@ export function paymentCtaFor(method: PaymentMethodKey, amountLabel: string | nu
       icon: 'qr_code_2',
       channel: 'pix',
       instrument: { kind: 'pix', channel: 'pix' },
+      opensStep: null,
+    };
+  }
+
+  if (method === 'card') {
+    return {
+      label: amountLabel === null ? 'Pagar' : `Pagar ${amountLabel}`,
+      icon: 'lock',
+      channel: 'card',
+      instrument: null,
+      opensStep: 'card',
     };
   }
 

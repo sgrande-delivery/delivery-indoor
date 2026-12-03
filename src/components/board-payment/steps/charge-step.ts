@@ -7,7 +7,15 @@ import { useBoardSession } from '@/providers/board-session';
 import { useIsOffline } from '@/providers/connectivity/ConnectivityProvider';
 import type { BoardCharge } from '@/types/board-payment';
 
-export type ChargePhase = 'resuming' | 'waiting' | 'code-pending' | 'code-failed' | 'expired' | 'refused' | 'confirmed';
+export type ChargePhase =
+  | 'resuming'
+  | 'waiting'
+  | 'processing'
+  | 'code-pending'
+  | 'code-failed'
+  | 'expired'
+  | 'refused'
+  | 'confirmed';
 
 /** O que cada lugar da espera lê da tentativa: um só desenho de dados para as três esperas. */
 export interface ChargeStep {
@@ -50,6 +58,10 @@ export function resolveChargePhase(
   // a tentativa retomada do storage ainda não leu a cobrança: não há código para esperar, e "gerando" seria mentira
   if (attempt.isResumed && charge === undefined) {
     return 'resuming';
+  }
+
+  if (attempt.channel === 'card') {
+    return 'processing';
   }
 
   if (charge?.pix !== undefined) {
