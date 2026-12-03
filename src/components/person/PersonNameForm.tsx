@@ -5,14 +5,20 @@ import ButtonBase from '@mui/material/ButtonBase';
 import { styled } from '@mui/material/styles';
 import { Button, Icon, Input } from '@/components/ui';
 import { PANEL_CLOSE_LABEL } from '@/components/ui/PanelHeader';
+import { useIsOffline } from '@/providers/connectivity/ConnectivityProvider';
 import { focusRing, interactionOpacities, typographyTokens } from '@/theme';
+import { PAY_OFFLINE_MESSAGE } from '@/helpers/pay-offline-copy';
 import { isValidPersonName, normalizePersonName, PERSON_NAME_MAX_LENGTH } from '@/services/person-identity';
 import { personNameMetrics } from './person-name-metrics';
 
-export type PersonNameMode = 'first-send' | 'change';
+export type PersonNameMode = 'first-send' | 'change' | 'pay';
 export type PersonNameActions = 'stacked' | 'inline';
 
-export type PersonNameSubmit = { mode: 'first-send'; totalLabel: string } | { mode: 'change'; totalLabel?: never };
+export type PersonNameSubmit =
+  | { mode: 'first-send'; totalLabel: string; confirmLabel?: never; isSharedDevice?: never }
+  | { mode: 'change'; totalLabel?: never; confirmLabel?: never; isSharedDevice?: never }
+  /** Pagar: o rótulo é o do CTA que abriu o diálogo, e no tablet o nome não é guardado (RN-05). */
+  | { mode: 'pay'; totalLabel?: never; confirmLabel: string; isSharedDevice: boolean };
 
 export type PersonNameFormProps = PersonNameSubmit & {
   /** O texto e o erro moram no diálogo: a folha vira painel ao girar o tablet, e o form remonta. */
@@ -30,6 +36,8 @@ export type PersonNameFormProps = PersonNameSubmit & {
 
 const TITLE = 'Como podemos te chamar?';
 const BODY = 'Seu nome aparece na conta da mesa para identificar o que é de quem. Só pedimos uma vez.';
+const PAY_BODY = 'Seu nome aparece na conta da mesa, junto do pagamento.';
+const PAY_SHARED_DEVICE_BODY = `${PAY_BODY} Ele não fica salvo neste tablet.`;
 const NAME_PLACEHOLDER = 'Seu nome';
 const CANCEL_LABEL = 'Cancelar';
 const CHANGE_SUBMIT_LABEL = 'Salvar nome';
@@ -37,6 +45,7 @@ const CHANGE_SUBMIT_LABEL = 'Salvar nome';
 const ERROR_MESSAGES: Record<PersonNameMode, string> = {
   'first-send': 'Informe seu nome para enviar o pedido',
   change: 'Informe seu nome',
+  pay: 'Informe seu nome para pagar.',
 };
 
 const Form = styled('form', {
@@ -104,6 +113,19 @@ const Body = styled('p')(({ theme }) => ({
   color: theme.vars.palette.surface.muted,
 }));
 
+// A região viva fica sempre montada e só troca o texto: a que nasce preenchida não é anunciada por alguns leitores. Vazia,
+// ela desfaz o intervalo que o `gap` do formulário abriria para ela.
+const OfflineNote = styled('p', {
+  shouldForwardProp: prop => prop !== 'gap',
+})<{ gap: number }>(({ theme, gap }) => ({
+  ...typographyTokens.caption,
+  margin: 0,
+  color: theme.vars.palette.surface.muted,
+  '&:empty': {
+    marginBlockStart: -gap,
+  },
+}));
+
 const Actions = styled('div', {
   shouldForwardProp: prop => prop !== 'isInline',
 })<{ isInline: boolean }>(({ isInline }) => ({
@@ -112,11 +134,31 @@ const Actions = styled('div', {
   ...(isInline ? { '& > button:first-of-type': { flexShrink: 0 } } : { flexDirection: 'column' }),
 }));
 
+function resolveSubmitLabel(props: PersonNameSubmit): string {
+  if (props.mode === 'first-send') {
+    return `Enviar pedido · ${props.totalLabel}`;
+  }
+
+  return props.mode === 'pay' ? props.confirmLabel : CHANGE_SUBMIT_LABEL;
+}
+
+function resolveBody(props: PersonNameSubmit): string {
+  if (props.mode !== 'pay') {
+    return BODY;
+  }
+
+  return props.isSharedDevice ? PAY_SHARED_DEVICE_BODY : PAY_BODY;
+}
+
 const PersonNameForm: React.FC<PersonNameFormProps> = props => {
   const { name, hasError, onNameChange, onInvalid, isSubmitting, actions, titleId, onConfirm, onClose } = props;
   const inputRef = useRef<HTMLInputElement>(null);
+  const isOffline = useIsOffline();
   const isInline = actions === 'inline';
-  const submitLabel = props.mode === 'first-send' ? `Enviar pedido · ${props.totalLabel}` : CHANGE_SUBMIT_LABEL;
+  // pagar sem rede nasceria pausado e dispararia quando ela voltasse; o pedido não, que tem a trava dele
+  const isConfirmBlocked = props.mode === 'pay' && isOffline;
+  const submitLabel = resolveSubmitLabel(props);
+  const body = resolveBody(props);
 
   function handleChange(event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>): void {
     onNameChange(event.target.value);
@@ -125,7 +167,7 @@ const PersonNameForm: React.FC<PersonNameFormProps> = props => {
   function handleSubmit(event: React.FormEvent<HTMLFormElement>): void {
     event.preventDefault();
 
-    if (isSubmitting) {
+    if (isSubmitting || isConfirmBlocked) {
       return;
     }
 
@@ -146,7 +188,7 @@ const PersonNameForm: React.FC<PersonNameFormProps> = props => {
         </Badge>
         <Heading>
           <Title id={titleId}>{TITLE}</Title>
-          <Body>{BODY}</Body>
+          <Body>{body}</Body>
         </Heading>
         <CloseButton type="button" aria-label={PANEL_CLOSE_LABEL} disabled={isSubmitting} onClick={onClose}>
           <Icon name="close" size={personNameMetrics.closeIconSize} />
@@ -169,13 +211,18 @@ const PersonNameForm: React.FC<PersonNameFormProps> = props => {
           inputMode: 'text',
         }}
       />
+      {props.mode === 'pay' && (
+        <OfflineNote role="status" gap={isInline ? personNameMetrics.panelGap : personNameMetrics.sheetGap}>
+          {isConfirmBlocked ? PAY_OFFLINE_MESSAGE : ''}
+        </OfflineNote>
+      )}
       <Actions isInline={isInline}>
         {isInline && (
           <Button type="button" variant="neutral" size="lg" disabled={isSubmitting} onClick={onClose}>
             {CANCEL_LABEL}
           </Button>
         )}
-        <Button type="submit" size="lg" fullWidth loading={isSubmitting}>
+        <Button type="submit" size="lg" fullWidth loading={isSubmitting} disabled={isConfirmBlocked}>
           {submitLabel}
         </Button>
       </Actions>

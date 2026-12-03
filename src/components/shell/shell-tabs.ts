@@ -1,5 +1,12 @@
 import type { IconName } from '@/components/ui';
-import { BOARD_ROUTE, CART_ROUTE, HOME_ROUTE, MENU_ROUTE, SEARCH_ROUTE } from '@/routes/app-routes';
+import {
+  BOARD_PAYMENT_ROUTE,
+  BOARD_ROUTE,
+  CART_ROUTE,
+  HOME_ROUTE,
+  MENU_ROUTE,
+  SEARCH_ROUTE,
+} from '@/routes/app-routes';
 
 export type ShellTabKey = 'menu' | 'search' | 'cart' | 'board';
 
@@ -49,4 +56,9 @@ export function resolveActiveTab(pathname: string, format: ShellFormat): ShellTa
   }
 
   return undefined;
+}
+
+/** A página de pagamento do celular é o fluxo inteiro: a navegação inferior sai e o rodapé da página ocupa a borda. */
+export function hidesPhoneNav(pathname: string): boolean {
+  return pathname === BOARD_PAYMENT_ROUTE;
 }

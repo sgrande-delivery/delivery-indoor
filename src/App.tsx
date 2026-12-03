@@ -10,6 +10,9 @@ import ThemeProvider from './providers/theme/ThemeProvider';
 import RestaurantBrandStyles from './providers/theme/RestaurantBrandStyles';
 import { BoardSessionGate, BoardSessionProvider } from '@/providers/board-session';
 import BoardRealtime from '@/components/board/realtime/BoardRealtime';
+import { BoardChargeProvider } from '@/providers/board-charge';
+import { BoardPaymentProvider } from '@/providers/board-payment';
+import PaymentStepHost from '@/components/board-payment/steps/PaymentStepHost';
 import { PersonProvider } from '@/providers/person';
 
 function createQueryClient(): QueryClient {
@@ -33,9 +36,14 @@ const App: React.FC<PropsWithChildren> = ({ children }) => {
             <BoardSessionProvider>
               <BoardRealtime />
               <PersonProvider>
-                <AppShell>
-                  <BoardSessionGate>{children}</BoardSessionGate>
-                </AppShell>
+                <BoardPaymentProvider>
+                  <BoardChargeProvider>
+                    <AppShell>
+                      <BoardSessionGate>{children}</BoardSessionGate>
+                    </AppShell>
+                    <PaymentStepHost />
+                  </BoardChargeProvider>
+                </BoardPaymentProvider>
               </PersonProvider>
             </BoardSessionProvider>
           </ConnectivityProvider>

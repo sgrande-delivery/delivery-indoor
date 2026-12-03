@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** #23 — linhas 01 ([#53](https://github.com/sgrande-delivery/delivery-indoor/issues/53)), 06 ([#58](https://github.com/sgrande-delivery/delivery-indoor/issues/58)), 07 ([#59](https://github.com/sgrande-delivery/delivery-indoor/issues/59)) e 08 ([#60](https://github.com/sgrande-delivery/delivery-indoor/issues/60)) do plan de lá; #21 — linha 01 ([#40](https://github.com/sgrande-delivery/delivery-indoor/issues/40), `formatCents`)
-**Status:** pendente
+**Status:** shipped
 **Alinhado a #23 (#53, #58, #59, #60) (2026-11-23):** a rota é `/board/payment`, a constante que a #59 declara; garçom e "pedir a conta" são as peças da #59 (`ConnectedWaiterCallButton`, `RequestBillAction`), e a #59 entra na dependência (já vinha pela #60); a chave de `payment-options` entra no grupo `movement` da lista da #58; a coluna do tablet deitado segue o contrato do lugar `payment` da #60 (decisão 4 de lá), e por isso não desenha "Conta paga" nem "Ver a conta da mesa" (decisão 10, antes na #66).
 
 ## Objetivo
@@ -156,7 +156,7 @@ Lido por `git -C ~/workspace/sgrande-delivery/delivery-client show origin/feat/a
 7. **A query.** `boardPaymentOptionsQueryKey(id)` → `['board-payment-options', id]`, exportada.
    - `staleTime: 0` e `refetchOnWindowFocus: true`, que sobrescrevem o default da raiz (`src/App.tsx:15`). A conta é concorrente (RN-01), e o client faz a mesma sobrescrita no Pix (`use-pix-status.ts:59-60` @ `ceed49a9`).
    - `retry` não repete 404.
-   - Um 404 com `internal_code` diferente de `route_not_found` invalida `boardMovementQueryKey(id)` (`src/services/board-movement.ts:8-10`): a movimentação pode ter sumido, e quem decide "sem mesa" é o portão da #36. Já o 404 `route_not_found` é a rota que ainda não subiu, e vira erro com código, como qualquer outro.
+   - Um 404 com `internal_code: board_movement_not_found` (o da movimentação inexistente, de outra loja ou malformada, medido na api) invalida `boardMovementQueryKey(id)` (`src/services/board-movement.ts:8-10`): a movimentação pode ter sumido, e quem decide "sem mesa" é o portão da #36. Qualquer outro 404, como o `route_not_found` da rota que ainda não subiu, vira erro com código.
 8. **A invalidação pelos eventos da conta é da #58.** O handler de lá traduz cada evento em grupos (`movement`, `products`, `payments`) e cada grupo em chaves pela lista única `BOARD_BILL_QUERY_KEYS` (`src/components/board/realtime/board-bill-keys.ts`, mudança 3 da #58). Esta task acrescenta `boardPaymentOptionsQueryKey` **ao grupo `movement`**, numa linha, e não registra listener próprio: um `on` por evento, com um handler só (RN-03 da #23). O grupo é o certo porque o `amount_due` e o `amount_paid` são o `total_due` e o `total_paid` da movimentação: mudam nos eventos que releem a movimentação (lançar e remover item, lançar e excluir pagamento, totais), e na reconexão, que relê os três grupos. O `board.charge_updated` é da 03.
 9. **A seleção da forma vive acima das rotas.** `BoardPaymentProvider` (`src/providers/board-payment/`) guarda a forma escolhida, e a 02 acrescenta o valor. Ele fica em `src/App.tsx`, logo dentro do `PersonProvider` da #47. Girar o tablet troca o hospedeiro sem perder a escolha.
    - A forma inicial é a primeira pagável na ordem do design (o Pix, no canvas).
@@ -421,7 +421,7 @@ As fixtures:
 
 ## Critérios de aceitação
 
-- [ ] `BoardPaymentOptions` declara exatamente os campos do contrato, com `amount_due`, `amount_paid` e `amount_pending` como centavos, e `channels[].google_pay` com os cinco campos medidos.
+- [x] `BoardPaymentOptions` declara exatamente os campos do contrato, com `amount_due`, `amount_paid` e `amount_pending` como centavos, e `channels[].google_pay` com os cinco campos medidos.
 - [ ] O que falta pagar é `amount_due − amount_paid`, e nenhum lugar mostra `amount_due` como "falta pagar".
 - [ ] `amount_due` ou `amount_paid` não inteiros viram erro com código, e não valor formatado.
 - [ ] A lista mostra só `pix`, `card`, `wallet_googlepay` e `wallet_nupay`, nesta ordem, e só os que a loja mandou; canal não homologado, cartão sem `public_key` ou sem coletor, Google Pay com `pending` e entrada de `unavailable_channels` aparecem desabilitados com o apoio de indisponível.
@@ -434,8 +434,8 @@ As fixtures:
 - [ ] O apoio de cada canal é o do formato, pela tabela da Referência de design, e nenhum apoio fala de cartão salvo.
 - [ ] Offline, o rodapé mostra a frase do artboard.
 - [ ] `payment-options` é invalidada pelos eventos da conta pela lista da #58, sem `socket.on` novo nesta task.
-- [ ] Sem hex, sem `moneyFormat` e sem arquivo alterado em `src/theme/`, `src/components/ui/` ou `src/fonts/`.
-- [ ] `npx tsc --noEmit`, o lint e o `yarn build` com as vars de restaurante passam.
+- [x] Sem hex, sem `moneyFormat` e sem arquivo alterado em `src/theme/`, `src/components/ui/` ou `src/fonts/`.
+- [x] `npx tsc --noEmit`, o lint e o `yarn build` com as vars de restaurante passam.
 
 ## Fora de escopo
 
@@ -450,6 +450,96 @@ As fixtures:
 - **`wallet_picpay` e `wallet_mercadopago`:** decisão pendente 7 da spec.
 - **Mudar `GET /payment-config`** ou qualquer rota da api.
 
+## Implementação
+
+**Concluída em:** 2026-12-02 (código e checagens estáticas; falta a validação no navegador, que o orquestrador faz com a rota interceptada)
+
+### Camadas tocadas
+
+- **Tipos:** `src/types/board-payment.ts`.
+- **Serviço e hook:** `src/services/board-payment-options.ts` (`boardPaymentOptionsQueryKey`, `fetchBoardPaymentOptions`, `InvalidBoardPaymentOptionsError`, `remainingCents`, `isBoardPaymentOptionsMovementGone`, `isBoardPaymentOptionsNotFound`), `src/hooks/use-board-payment-options.ts`.
+- **Provider:** `src/providers/board-payment/` (`BoardPaymentProvider`, `useBoardPayment`, barrel), montado em `src/App.tsx` dentro do `PersonProvider`.
+- **Tempo real:** `src/components/board/realtime/board-bill-keys.ts`, uma linha no grupo `movement`. Nenhum `socket.on` novo.
+- **Formas de pagamento:** `src/components/board-payment/options/` (`payment-methods.ts`, `payment-method-copy.ts`, `payment-radio.ts`, `PaymentOptionCard`, `PaymentRadioGroup`, `PaymentMethodList`, `PaymentMethodItem`, `PaymentMethodSection`).
+- **Estados:** `src/components/board-payment/state/` (`payment-screen-state.ts`, `NoOnlinePaymentState`, `BoardBillSettledState`, `PaymentInProgressNotice`, `BoardPaymentSkeleton`).
+- **Hospedeiros e corpo:** `BoardPaymentForm`, `BoardPaymentFooter`, `BoardPaymentPage`, `BoardPaymentSheet`, `BoardPaymentColumn`, `BoardPaymentRoute`, `BoardPaymentContent`, `use-board-payment-screen.ts`, `use-payment-placement.ts`, `board-payment-copy.ts`, `board-payment-metrics.ts`.
+- **Rota:** `app/board/payment/page.tsx`.
+- **Alterados:** `src/components/board/ReadyBoardScreen.tsx` (`payment={<BoardPaymentColumn />}`; o `PayBillButton` segue na `BoardActionBar`), `src/components/shell/shell-tabs.ts` (`hidesPhoneNav`), `src/components/shell/AppShell.tsx`.
+
+### Contratos consumidos
+
+- `GET /api/client/boardMovements/{id}/payment-options`, conferido campo a campo contra `delivery-api/.claude/sdd/1609-client-board-payment-online/tasks/1635-board-payment-options-route.md` e contra `PaymentCapabilitiesPresenter` (`origin/master`): `amount_due`, `amount_paid`, `amount_pending` (inteiros em centavos), `pax` (`int|null`), `channels[]` com `channel`, `provider`, `environment`, `homologated`, `public_key` e `google_pay?` com os cinco campos, `unavailable_channels[]` com `channel`, `provider`, `reason`. 404 com `internal_code` próprio para movimentação inexistente ou de outra loja, e `channels: []` para loja no caminho legado. **Sem divergência de campo, unidade ou status.** O motivo hoje é só `googlepay_gateway_not_configured` ou `googlepay_config_incomplete` (`ChannelUnavailableReasonEnum`), como na task.
+- O 404 de rota inexistente é `internal_code: route_not_found` (`delivery-api/bootstrap/app.php:98`) e o da movimentação é `board_movement_not_found`; a releitura da movimentação só dispara no segundo.
+- `google_pay.pending` traz `gateway_not_homologated` e `googlepay_checklist_not_approved` (`GooglePayPendingReasonEnum`), e `PaymentChannelEnum` ganhou `payment_link` (provedor `infinitepay`), que a tela não desenha.
+- **Aviso de ordem de deploy:** a rota ainda não existe na api (1635 `pendente`). Até subir, a tela mostra o erro de rota com "erro 404 · route_not_found". O `amount_pending` sai `0` até a #1640 (a 1635 já registra isso), então o aviso da RN-03 só aparece depois dela.
+
+### Variáveis de ambiente novas
+
+- Nenhuma.
+
+### Diferenças entre o texto da task e o código
+
+- `BOARD_PAYMENT_ROUTE`, `BOARD_BILL_QUERY_KEYS`, o lugar `payment` do `BoardBillAside`, `ConnectedWaiterCallButton`, `RequestBillAction` e o `PersonProvider` existem como a task descreve. A única diferença de nome: o `RequestBillAction` mora em `src/components/board/actions/` e recebe `movement` (vem de `useBoardSession()`).
+- `PayBillButton` **não** foi apagado: a `BoardActionBar` (celular e tablet em pé) ainda o usa. Só saiu do lugar `payment` da coluna.
+- O `BoardScreen` aceita ser montado em `/board/payment` sem mudança: lê a sessão e não a rota.
+
+### Decisões que tomei por conta própria
+
+1. **Corte da folha pela orientação, não pelo `overlayMediaQuery`.** A task pede `useMediaQuery(overlayMediaQuery)` em `use-payment-placement.ts`. Com ele, um tablet deitado com largura menor que 1024 (shell de tablet, paisagem) teria a coluna na conta **e** a folha por cima. O `Sheet` só monta quando é shell de tablet e não é paisagem (`isTabletShell && !isLandscape`, o complemento de `tabletLandscapeMediaQuery`), o mesmo corte que decide onde a coluna mora. Consequência: um iPad Pro em pé (1024 de largura) também recebe a folha, e é o que o RF-10a diz.
+2. **A coluna só lê `payment-options` no tablet deitado.** O `BoardBillAside` monta o lugar `payment` sempre (escondido por CSS fora da paisagem). Se a coluna lesse sempre, todo celular que abre `/board` bateria na rota à toa (e levaria 404 enquanto ela não sobe). `BoardPaymentColumn` devolve `null` fora da paisagem (`useMediaQuery`); o custo é um quadro sem coluna no primeiro paint do tablet deitado, que é o esqueleto de qualquer forma.
+3. **O erro de rota da página só monta no celular, e com o cabeçalho acima.** O `Header` com a seta fica sempre na página: a navegação inferior não existe nesta rota e a seta é a saída para a conta. A página do celular fica montada e escondida no tablet; o `RouteErrorState` abriria a sobreposição do tablet por cima da folha. Por isso `BoardPaymentPage` só devolve o `RouteErrorState` com `isPhone`, e no tablet o erro é o `InlineError` da folha ou da coluna.
+4. **Rodapé só offline.** Sem CTA (03) nem resumo (02), um rodapé online seria uma barra vazia. Os três hospedeiros só montam `BoardPaymentFooter` com `useIsOffline()`.
+5. **`BoardPaymentContent` e `use-board-payment-screen.ts` são arquivos a mais.** O `switch` por estado (skeleton, erro inline, paga, nada a pagar, sem canal, formulário) e a leitura são iguais nos três lugares, e repeti-los em cada hospedeiro seria o fork que a regra de extração evita. O `BoardPaymentForm` ficou só com o corpo, como a task descreve. Não deixei prop de "lugar da seção de valor" nem do resumo: sem consumidor, seria código morto, e a 02 os acrescenta.
+6. **O provider guarda a forma efetiva.** `BoardPaymentProvider` guarda a forma tocada (por movimentação), e `resolveSelectedMethod` devolve a escolhida se ainda for pagável, senão a primeira pagável. Um efeito no formulário grava a efetiva quando ela difere da guardada (inclusive a inicial), então a forma que caiu na primeira pagável fica lá e não volta sozinha numa releitura seguinte. O provider não lê a query, para não disparar `payment-options` em rota que não é de pagamento.
+7. **Releitura que falha mantém o valor, com aviso.** Com o saldo na tela e a releitura falhando, o valor continua e o `InlineError` "Não conseguimos atualizar o valor da conta." (com o código) aparece acima, com "Tentar de novo".
+8. **Anotação de acessibilidade e foco:** no estado sem canal, as formas indisponíveis são um `radiogroup` com rótulo `VisuallyHidden` ("Forma de pagamento"), sem rótulo visível nem a nota "habilitadas pela loja", que seria falsa ali.
+9. **Cartão por `Radio` desenhado só na linha do celular;** os tiles do tablet marcam a seleção por borda de 2, fundo em tinta da marca e glifo preenchido, como o canvas (sem rádio). Variantes visuais seguem `paymentOptionMetrics` (celular: 62/38/13.5/11; folha: 72/42/14/11.5; coluna: 64/38/13.5/11), tiradas dos três artboards; cor, raio e sombra vêm do tema.
+10. **`amount_pending` ausente ou `null` vira `0`.**
+11. **Retry:** nenhum 404 é repetido (nem `route_not_found`), nem o erro de contrato (`InvalidBoardPaymentOptionsError`, determinístico); os outros erros seguem o padrão de 2 repetições.
+12. **Código do erro de contrato:** `resolveErrorCode` devolve "erro resposta inválida" para ele; o `InlineError` da folha e da coluna leva o código no fim da frase.
+13. **`google_pay.pending` fail-closed:** `pending` que não é lista de texto, ou `google_pay` incompleto, derruba o `google_pay` e o canal fica bloqueado; qualquer entrada em `pending` também bloqueia. Canal fora de `PAYMENT_CHANNELS` é descartado na leitura por um guard, sem cast; o `payment_link` é lido e tipado, e a tela só desenha os quatro do design.
+14. **Fechar a folha usa `router.replace(BOARD_ROUTE)`**, para o histórico não ficar `/board`, `/board/payment`, `/board`. `PaymentMethodKey` mora em `src/types/board-payment.ts`.
+
+### Como testar
+
+1. `yarn dev` com `.env.development` (`NEXT_PUBLIC_API`, `NEXT_PUBLIC_SOCKET`, `NEXT_PUBLIC_RESTAURANT_UUID`) e uma movimentação aberta.
+2. Abrir `http://localhost:3000/board/payment?session=<uuid>` e seguir o roteiro de "Testes", interceptando `payment-options` com as fixtures A a G (Override content ou o interceptador do harness).
+3. Conferir, por formato: celular 390 × 844 (página, sem navegação inferior), tablet em pé 820 × 1180 (conta ao fundo e `Sheet`), tablet deitado 1180 × 820 em `/board` (coluna, sem botão "Pagar conta").
+
+### O que NÃO foi verificado
+
+- Nada no navegador: nem o visual dos três formatos (espaçamentos da nota e do rótulo no celular saíram da leitura dos artboards), nem o teclado, nem os alvos de toque, nem o offline.
+- A rota real da api não existe; só o contrato foi conferido contra a spec e o presenter.
+- A invalidação por evento de socket (linha 10 do roteiro) não foi exercida.
+
+## Follow-ups identificados em review
+
+- **Releitura que falha no tablet deitado com `paid`:** a coluna devolve `null` e o aviso de releitura também some, porque quem fala ali é o encerramento da #60. Não dupliquei o aviso.
+- **`payment_link` (InfinitePay):** o tipo o conhece e a tela não o desenha. Mostrar ou não é decisão de produto, fora desta task.
+- **Teste automatizado de `resolvePaymentMethods` e `resolvePaymentScreenState`:** o repo não tem suíte; ficam como funções puras prontas para uma.
+
+## Validação no navegador (2026-12-02)
+
+Roteiro da seção "Testes", nos três formatos (390 × 844, 820 × 1180, 1180 × 820), contra a API local na `feature/1609` e com a resposta do `payment-options` servida pelo Playwright com as fixtures A a G (ferramenta de teste, como o "Override content" do DevTools; nenhum mock no código). A rota real ainda não está no servidor local, e o caso "sem override" é o `route_not_found` de verdade.
+
+| Passo | Resultado |
+|---|---|
+| 1. Sem override, celular | "Não conseguimos carregar o pagamento", "Código erro 404 · route_not_found", "Tentar novamente", "Chamar garçom" e a seta de voltar no cabeçalho. Uma requisição, sem repetição |
+| 2. A, celular | "Mesa 005 · falta pagar R$ 95,43", as quatro formas, NuPay desabilitado com o motivo, Pix marcado, a nota com o nome da loja e nenhuma navegação inferior |
+| 3. A, tablet em pé | conta ao fundo, `Sheet` de 480 com "Pagar conta", grade 2 × 2, nota do tablet em pé, Google Pay "abre por QR no seu celular" |
+| 4. A, tablet deitado | o formulário na coluna da direita, abaixo do card de destaque, nota do tablet deitado, sem "Pagar conta" na coluna e com "Pedir mais" abaixo. Girar para em pé com o Crédito escolhido mantém o Crédito no `Sheet` |
+| 5. B, C e D | estado sem canal com garçom e conta; "Conta paga"; "Ainda não há nada para pagar". No tablet deitado, com a C a coluna fica vazia, e a D sai sem "Ver a conta da mesa" |
+| 6. E | erro com código ("erro resposta inválida"), e nunca "R$ 0,95" |
+| 7. F | "Há R$ 47,72 em pagamento nesta mesa agora…" |
+| 8. G | Pix desabilitado e Crédito como forma inicial |
+| 9. Offline | o formulário fica (com a leitura já feita) e o rodapé diz "Pagamento pelo app indisponível sem conexão…" |
+| 11. Teclado | `Tab` entra uma vez no grupo, e as setas percorrem Pix, Crédito e Google Pay, pulando o NuPay |
+| 12. Alvos de toque | todas as opções e botões do app com ≥ 44 px nos três formatos |
+
+**Não validado:** o passo 10 (tempo real), porque não há socket local; a invalidação pela lista da #58 foi conferida no código e no review. **Observação fora do escopo:** o "Fechar" do `Sheet` tem 23 × 23, e vem do `PanelHeader` do design system vendorizado, que não se edita aqui.
+
+Evidência: `61-pagamento-opcoes-celular.mp4`, `61-pagamento-opcoes-tablet-pe.mp4` e o combinado, mais prints dos estados (`61-celular-A`, `-B`, `-C`, `-sem-override`, `61-tablet-pe-A`, `61-tablet-deitado-A`, `-B`, `61-tablet-giro-cartao-mantido`).
+
 ## Branch
 
-`task/61-board-payment-options-screen`, base sugerida: `feat/indoor-v2` depois do merge da #53, da #58, da #59, da #60 e da #40 (ou a ponta da fila da #23, se elas ainda não tiverem entrado).
+`task/61-board-payment-options-screen`, cortada de `origin/feat/indoor-v2` (`c00b6a1`) em 2026-12-02.
