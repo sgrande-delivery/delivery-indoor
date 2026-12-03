@@ -5,6 +5,7 @@ import { styled } from '@mui/material/styles';
 import { typographyTokens } from '@/theme';
 import { outcomeMetrics } from '../outcome/outcome-metrics';
 import PixSpinner from '../pix/PixSpinner';
+import ChargeRefreshFailed from '../steps/ChargeRefreshFailed';
 import StepFrame, { type StepLayout } from '../steps/StepFrame';
 import SwitchMethodButton from '../steps/SwitchMethodButton';
 import type { ChargeStep } from '../steps/charge-step';
@@ -39,6 +40,7 @@ const CardProcessing: React.FC<CardProcessingProps> = ({ step, layout }) => {
         <div role="status">
           <Title>{cardCopy.processing}</Title>
         </div>
+        <ChargeRefreshFailed step={step} />
         <SwitchMethodButton step={step} />
       </Content>
     </StepFrame>

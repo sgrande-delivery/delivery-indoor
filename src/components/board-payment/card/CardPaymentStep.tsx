@@ -99,7 +99,9 @@ const CardPaymentStep: React.FC<CardPaymentStepProps> = ({ layout }) => {
       result.kind === 'created' ||
       result.kind === 'invalid' ||
       result.kind === 'balance_changed' ||
-      result.kind === 'held_unavailable'
+      result.kind === 'held_unavailable' ||
+      result.kind === 'state_changed' ||
+      result.kind === 'table_gone'
     ) {
       closeCardStep();
     }

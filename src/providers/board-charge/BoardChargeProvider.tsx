@@ -138,6 +138,13 @@ function sleep(milliseconds: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, milliseconds));
 }
 
+/** O retido vale contra o saldo pelo que ele é, e não pela escolha de agora: o retry reenvia exatamente aquele conteúdo. */
+function resolveHeld(held: UnresolvedCard, options: BoardPaymentOptions): AmountResolution {
+  return held.amount > 0 && held.amount <= remainingCents(options)
+    ? { ok: true, amount: held.amount, split_mode: held.split_mode }
+    : { ok: false };
+}
+
 /**
  * A tentativa de cobrança deste aparelho, uma por vez, em memória. O que sobrevive ao reload é o registro do
  * `sessionStorage` (`charge-record.ts`), que o boot lê e a leitura da cobrança confirma. O `cancel_token` não entra no
@@ -453,7 +460,7 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
         if (held !== null) {
           // o retry é a tentativa anterior, por construção: o conteúdo e o cartão são os dela, e o que vale contra o saldo
           // é ele, e não a escolha de agora
-          if (held.amount <= 0 || held.amount > remainingCents(fresh)) {
+          if (!resolveHeld(held, fresh).ok) {
             discardUnresolvedCard();
 
             return { kind: 'held_unavailable' };
@@ -498,7 +505,8 @@ export function BoardChargeProvider({ children }: PropsWithChildren): React.Reac
             queryClient,
             movementId,
             sentAmount,
-            resolve: input.resolve,
+            // a recusa de negócio de um retry retido é relida contra o retido; a escolha de agora daria um "A conta mudou" falso
+            resolve: held === null ? input.resolve : options => resolveHeld(held, options),
             hasPayableMethod: input.hasPayableMethod,
           });
         }
