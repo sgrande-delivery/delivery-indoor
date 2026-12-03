@@ -317,7 +317,19 @@ Não há suíte automatizada.
 
 ## Follow-ups identificados em review
 
-- **(merge com a 06) O que a #64 trata depois do merge.** Num merge simulado com a `task/66` enviada (PR #106, `bb24b90`), seis arquivos conflitam:
+- [x] **Resolvido em 2026-12-03, depois de a #107 entrar na `task/63`.** O merge da base na `task/66` (PR #106, `e4256f7`) resolveu os seis conflitos de texto e o `resolved` do `start`. O commit seguinte fez os pontos que o `tsc` não pega. Faltavam três:
+  - a recusa de negócio de um retry retido era relida contra a escolha de agora (`input.resolve`): com o retido de R$ 72,00 e a escolha em "Dividir", o 422 mostrava "A conta mudou: agora falta R$ 72,00" com a conta igual. Agora é relida contra o retido (`resolveHeld`);
+  - o passo do cartão fecha também em `state_changed` e `table_gone`;
+  - o `CardProcessing` mostra o `ChargeRefreshFailed`.
+
+  No navegador, com o SDK falso, depois da correção:
+  - no tablet, a conta paga durante a tentativa fecha o passo;
+  - o "Processando" avisa a leitura que falhou;
+  - o cartão retomado depois do reload passa por "Buscando o seu pagamento…" e "Processando" até a confirmação pelo socket;
+  - o retido reenviado com a mesma chave e o valor retido recebe o 422 e mostra "Não foi possível processar o pagamento. erro 422 · …".
+
+  O registro original fica abaixo.
+- ~~**(merge com a 06) O que a #64 trata depois do merge.**~~ Num merge simulado com a `task/66` enviada (PR #106, `bb24b90`), seis arquivos conflitam:
   - `BoardChargeProvider.tsx`: o import, o `keyRef` (mapa por canal × registro único, mais o `createErrorRef` da 06) e o desfecho do `postCharge`. Ficam o mapa, o `unresolvedCard` e o `token` no `content`, e entra o `createErrorRef.current = lastError`;
   - `charge-step.ts`: a união das fases fica com `resuming` e `processing`. O `resuming` (retomada sem a primeira leitura) vem antes do `processing` do cartão;
   - `PendingChargeNotice.tsx`: `charge === undefined` mostra a frase de retomada da 06, e o resto mostra a do cartão ou a do Pix;
@@ -332,7 +344,8 @@ Não há suíte automatizada.
   O `tsc` não pega o resto:
   - `CardPaymentStep.handleResult` tem de fechar o passo também em `state_changed` e `table_gone`. Sem isso, no tablet, a `CardFullScreen` ou o `CardPanel` ficam por cima da "conta paga" ou do portão da sessão;
   - o `CardProcessing` ganha o `ChargeRefreshFailed` da 06, como as esperas do Pix ganharam.
-- **(06) Código do erro na falha do cartão.** O toast "Não foi possível processar o pagamento." e o `generic` da tokenização não mostram código (rule `busca-de-dados`). O `code` do `failed` da 06 resolve o primeiro, e as causas do provedor (`E301`…) servem para o segundo.
+- **Passo aberto com o valor do retido depois de uma recusa definitiva do retry.** Visto no navegador em 2026-12-03 e já presente na #64. Com o retido de R$ 72,00 e a escolha em "Dividir" (R$ 36,00), o retry recebe um 422 de negócio: a chave fecha e o retido sai, mas o `failed` não fecha o passo. O CTA segue em "Pagar R$ 72,00", o `shownAmount` da abertura. O próximo toque resolve a escolha atual (R$ 36,00), devolve `balance_changed` e mostra um "A conta mudou" falso. Saídas possíveis: fechar o passo quando o `failed` encerra um retido, ou derivar o valor do CTA da escolha atual assim que o retido sai.
+- **(06) Código do erro na falha do cartão.** **Metade resolvida no merge com a 06 (2026-12-03):** o toast da criação mostra o `code` do `failed` ("erro de rede", "erro 422 · …"). Continua aberto o `generic` da tokenização. O toast "Não foi possível processar o pagamento." e o `generic` da tokenização não mostram código (rule `busca-de-dados`). O `code` do `failed` da 06 resolve o primeiro, e as causas do provedor (`E301`…) servem para o segundo.
 - **Retry de chave não resolvida: replay antes da releitura.** O `start` relê o saldo antes do `POST`. Se o primeiro cartão, que ficou sem resposta, foi pago, o "tudo que falta" muda, e a pessoa vê "A conta mudou: agora falta R$ 0,00" no lugar da confirmação. Com chave `unresolved` e o mesmo instrumento, o replay do servidor é a resposta certa, e a releitura vem depois. Vale também para o `held_unavailable`: hoje o retido que não cabe é descartado sem tentar o replay, que revelaria uma cobrança já nascida. Sem replay, o servidor recusa acima do saldo (422), então reenviar não cria cobrança nova.
 - **A leitura com teto do "Pix sem código" vale para o cartão.** `hasCode` é sempre falso no cartão, então o `pending` faz `GET` em 2, 4, 8 e 16 s. Na prática é polling de estado por 30 s. Ajuda, porque o cartão volta em segundos, mas não está registrado: nomear (`hasPayload`) ou decidir.
 - **Foco no passo do cartão no celular.** Tocar "Pagar R$" desmonta o CTA, e o foco cai no `body`. É um formulário: o foco vai para o título ou para o primeiro campo. É o mesmo follow-up de transições da 03.
