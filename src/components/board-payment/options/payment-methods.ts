@@ -5,6 +5,8 @@ import type {
   UnavailablePaymentChannel,
 } from '@/types/board-payment';
 
+import { resolveCollector } from '../card/collectors/collector-map';
+
 /** Os quatro canais que o design desenha, na ordem em que aparecem. `wallet_picpay` e `wallet_mercadopago` ficam de fora. */
 export const PAYMENT_METHOD_KEYS: readonly PaymentMethodKey[] = ['pix', 'card', 'wallet_googlepay', 'wallet_nupay'];
 
@@ -19,9 +21,6 @@ export interface PaymentMethodOption {
   block: PaymentMethodBlock | null;
   serverReason: string | null;
 }
-
-/** Hoje só o Mercado Pago tem coletor de cartão no app. */
-const CARD_COLLECTOR_PROVIDERS: readonly string[] = ['mercadopago'];
 
 function findServerReason(options: BoardPaymentOptions, capability: PaymentChannelCapability): string | null {
   const unavailable = options.unavailable_channels.find(
@@ -44,7 +43,7 @@ function resolveBlock(capability: PaymentChannelCapability, serverReason: string
     return 'no_public_key';
   }
 
-  if (capability.channel === 'card' && !CARD_COLLECTOR_PROVIDERS.includes(capability.provider)) {
+  if (capability.channel === 'card' && resolveCollector(capability.channel, capability.provider) === null) {
     return 'no_collector';
   }
 

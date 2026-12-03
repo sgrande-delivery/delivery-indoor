@@ -9,12 +9,14 @@ import ConnectedWaiterCallButton from '@/components/waiter/ConnectedWaiterCallBu
 import { useIsOffline } from '@/providers/connectivity/ConnectivityProvider';
 import { formatCents } from '@/helpers/money';
 import { useBoardCharge } from '@/providers/board-charge';
+import { useBoardPayment } from '@/providers/board-payment';
 import { BOARD_ROUTE } from '@/routes/app-routes';
 import { typographyTokens } from '@/theme';
 import BoardPaymentContent from './BoardPaymentContent';
 import BoardPaymentFooter from './BoardPaymentFooter';
 import { boardPaymentCopy } from './board-payment-copy';
 import { boardPaymentMetrics } from './board-payment-metrics';
+import PhoneCardStep from './card/PhoneCardStep';
 import PhoneChargeStep from './steps/PhoneChargeStep';
 import { usePaymentPlacement } from './use-payment-placement';
 import { useBoardPaymentScreen } from './use-board-payment-screen';
@@ -92,6 +94,7 @@ const BoardPaymentPage: React.FC = () => {
   const isOffline = useIsOffline();
   const { isPhone } = usePaymentPlacement();
   const { attempt } = useBoardCharge();
+  const { step } = useBoardPayment();
   const isForm = screen.state === 'form';
 
   const remaining =
@@ -101,6 +104,10 @@ const BoardPaymentPage: React.FC = () => {
 
   if (attempt !== null) {
     return <PhoneChargeStep />;
+  }
+
+  if (step === 'card' && isPhone) {
+    return <PhoneCardStep />;
   }
 
   return (

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Overlay } from '@/components/ui';
+import { cardCopy } from '../card/card-copy';
 import { pixCopy } from '../pix/pix-copy';
 import ChargeStepContent from './ChargeStepContent';
 import PaymentToastAnnouncer from './PaymentToastAnnouncer';
@@ -18,7 +19,8 @@ const PaymentPanel: React.FC = () => {
     return null;
   }
 
-  const title = step.phase === 'waiting' ? pixCopy.aimCamera : pixCopy.title;
+  const title =
+    step.phase === 'waiting' ? pixCopy.aimCamera : step.attempt.channel === 'card' ? cardCopy.title : pixCopy.title;
 
   return (
     <Overlay

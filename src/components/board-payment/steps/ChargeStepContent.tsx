@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import CardProcessing from '../card/CardProcessing';
 import ChargeRefused from '../outcome/ChargeRefused';
 import PaymentConfirmed from '../outcome/PaymentConfirmed';
 import PixCodePending from '../pix/PixCodePending';
@@ -24,7 +25,11 @@ const ChargeStepContent: React.FC<ChargeStepContentProps> = ({ step, layout }) =
     return <PaymentConfirmed step={step} layout={layout} />;
   }
 
-  if (phase === 'refused') {
+  if (phase === 'processing') {
+    return <CardProcessing step={step} layout={layout} />;
+  }
+
+  if (phase === 'refused' || (phase === 'expired' && step.attempt.channel === 'card')) {
     return <ChargeRefused step={step} layout={layout} />;
   }
 

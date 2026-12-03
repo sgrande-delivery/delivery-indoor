@@ -5,7 +5,10 @@ import { usePathname } from 'next/navigation';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { tabletLandscapeMediaQuery, tabletShellMediaQuery } from '@/components/shell/shell-metrics';
 import { isChargeTerminal, useBoardCharge } from '@/providers/board-charge';
+import { useBoardPayment } from '@/providers/board-payment';
 import { BOARD_PAYMENT_ROUTE, BOARD_ROUTE } from '@/routes/app-routes';
+import CardFullScreen from '../card/CardFullScreen';
+import CardPanel from '../card/CardPanel';
 import PaymentFullScreen from './PaymentFullScreen';
 import PaymentPanel from './PaymentPanel';
 import { flushPendingLeave } from './use-leave-to-board';
@@ -24,6 +27,7 @@ const PaymentStepHost: React.FC = () => {
   const isTablet = useMediaQuery(tabletShellMediaQuery);
   const isLandscape = useMediaQuery(tabletLandscapeMediaQuery);
   const { attempt, openView, closeView } = useBoardCharge();
+  const { step: paymentStep, closeCardStep } = useBoardPayment();
   const openViewRef = useRef(openView);
   const chargeId = attempt?.chargeId ?? null;
   const isOnPaymentRoute = pathname === BOARD_PAYMENT_ROUTE;
@@ -58,6 +62,19 @@ const PaymentStepHost: React.FC = () => {
       openViewRef.current();
     }
   }, [isTerminal, isViewOpen, isVisibleRoute]);
+
+  const isCardStepOpen = paymentStep === 'card' && attempt === null;
+
+  // o passo do cartão não sobrevive a sair do lugar em que ele aparece: nome e dados não ficam esperando
+  useEffect(() => {
+    if (isCardStepOpen && !isVisibleRoute) {
+      closeCardStep();
+    }
+  }, [isCardStepOpen, isVisibleRoute, closeCardStep]);
+
+  if (isCardStepOpen && isTablet && isVisibleRoute) {
+    return isLandscape ? <CardPanel /> : <CardFullScreen />;
+  }
 
   if (attempt === null || !isViewOpen || !isTablet || !isVisibleRoute) {
     return null;

@@ -94,7 +94,7 @@ export interface CreatedBoardCharge extends BoardCharge {
 
 export type ChargeInstrument =
   | { kind: 'pix'; channel: 'pix' }
-  | { kind: 'card'; channel: PaymentChannel; token: string; brand?: string }
+  | { kind: 'card'; channel: PaymentChannel; token: string; brand: string }
   | { kind: 'wallet'; channel: PaymentChannel; token?: string };
 
 export interface CreateBoardChargeBody {

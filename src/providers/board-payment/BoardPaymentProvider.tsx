@@ -2,7 +2,13 @@
 
 import React, { createContext, PropsWithChildren, useCallback, useContext, useMemo, useState } from 'react';
 import { useBoardSession } from '@/providers/board-session';
-import type { AmountChoice, PaymentMethodKey } from '@/types/board-payment';
+import type { AmountChoice, Cents, PaymentMethodKey } from '@/types/board-payment';
+
+/** O passo do cartão: o nome de quem paga e o valor que o CTA mostrava. Não é tentativa, porque ainda não há cobrança. */
+export interface CardStepInput {
+  person: string;
+  shownAmount: Cents;
+}
 
 export interface BoardPaymentValue {
   /** A forma que o cliente escolheu nesta mesa, ou `null` sem escolha: quem lê resolve a efetiva pelas pagáveis. */
@@ -19,6 +25,14 @@ export interface BoardPaymentValue {
   markAmountAttempted: () => void;
   /** Volta ao "tudo que falta", como depois de uma cobrança paga. */
   resetAmount: () => void;
+  step: 'form' | 'card';
+  /** O que o passo do cartão carrega, ou `null` fora dele. Nada do cartão passa por aqui. */
+  cardStep: CardStepInput | null;
+  openCardStep: (input: CardStepInput) => void;
+  closeCardStep: () => void;
+  /** Tokenizando ou criando a cobrança: fechar o passo agora não interromperia nada, e a pessoa acharia que sim. */
+  isCardBusy: boolean;
+  setCardBusy: (isBusy: boolean) => void;
 }
 
 interface StoredChoice {
@@ -26,6 +40,7 @@ interface StoredChoice {
   method: PaymentMethodKey | null;
   amount: AmountChoice;
   amountAttempts: number;
+  cardStep: CardStepInput | null;
 }
 
 const INITIAL_AMOUNT: AmountChoice = { mode: 'full' };
@@ -40,11 +55,13 @@ export function BoardPaymentProvider({ children }: PropsWithChildren): React.Rea
   const session = useBoardSession();
   const movementId = session.status === 'ready' ? session.sessionId : null;
   const [stored, setStored] = useState<StoredChoice | null>(null);
+  const [isCardBusy, setCardBusy] = useState(false);
 
   const current = movementId !== null && stored?.movementId === movementId ? stored : null;
   const method = current?.method ?? null;
   const amountChoice = current?.amount ?? INITIAL_AMOUNT;
   const amountAttemptCount = current?.amountAttempts ?? 0;
+  const cardStep = current?.cardStep ?? null;
   const isAmountAttempted = amountAttemptCount > 0;
 
   const update = useCallback(
@@ -57,7 +74,7 @@ export function BoardPaymentProvider({ children }: PropsWithChildren): React.Rea
         const base: StoredChoice =
           previous?.movementId === movementId
             ? previous
-            : { movementId, method: null, amount: INITIAL_AMOUNT, amountAttempts: 0 };
+            : { movementId, method: null, amount: INITIAL_AMOUNT, amountAttempts: 0, cardStep: null };
 
         return { ...base, ...change(base) };
       });
@@ -79,6 +96,10 @@ export function BoardPaymentProvider({ children }: PropsWithChildren): React.Rea
 
   const resetAmount = useCallback(() => update(() => ({ amount: INITIAL_AMOUNT, amountAttempts: 0 })), [update]);
 
+  const openCardStep = useCallback((input: CardStepInput) => update(() => ({ cardStep: input })), [update]);
+
+  const closeCardStep = useCallback(() => update(() => ({ cardStep: null })), [update]);
+
   const value = useMemo<BoardPaymentValue>(
     () => ({
       method,
@@ -89,6 +110,12 @@ export function BoardPaymentProvider({ children }: PropsWithChildren): React.Rea
       amountAttemptCount,
       markAmountAttempted,
       resetAmount,
+      step: cardStep === null ? 'form' : 'card',
+      cardStep,
+      openCardStep,
+      closeCardStep,
+      isCardBusy,
+      setCardBusy,
     }),
     [
       method,
@@ -99,6 +126,10 @@ export function BoardPaymentProvider({ children }: PropsWithChildren): React.Rea
       amountAttemptCount,
       markAmountAttempted,
       resetAmount,
+      cardStep,
+      openCardStep,
+      closeCardStep,
+      isCardBusy,
     ]
   );
 

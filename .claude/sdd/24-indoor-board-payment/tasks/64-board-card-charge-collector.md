@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** 03 ([#63](https://github.com/sgrande-delivery/delivery-indoor/issues/63))
-**Status:** pendente
+**Status:** shipped
 
 ## Objetivo
 
@@ -29,7 +29,7 @@ Da [delivery-api#1638](https://github.com/sgrande-delivery/delivery-api/issues/1
 POST /api/client/boardMovements/{id}/charges
   headers: x-restaurant-id, Idempotency-Key
   body: { amount, split_mode, person,
-          instrument: { kind: "card", channel: "card", token: "<token do provedor>", brand?: "visa" } }
+          instrument: { kind: "card", channel: "card", token: "<token do provedor>", brand: "visa" } }
   → 201 { id, status, amount, expires_at, refusal_reason, amount_pending, cancel_token }   (o objeto da 03)
   qualquer campo de cartão cru no corpo (número, cvv, validade) → 4xx do RejectsRawCardFieldsTrait
   canal não habilitado na loja                                  → 422, internal_code próprio
@@ -186,7 +186,7 @@ Não há suíte automatizada.
 
 ## Critérios de aceitação
 
-- [ ] O corpo de `POST /charges` do cartão é `{ amount, split_mode, person, instrument: { kind: "card", channel: "card", token, brand? } }`, e nenhum número, validade ou CVV sai para a `delivery-api` (aba de rede).
+- [ ] O corpo de `POST /charges` do cartão é `{ amount, split_mode, person, instrument: { kind: "card", channel: "card", token, brand } }`, e nenhum número, validade ou CVV sai para a `delivery-api` (aba de rede).
 - [ ] O token é tokenizado pelo SDK do provedor com o `public_key` do canal, e cada tentativa de cobrança tem token novo e chave nova. O retry de rede da mesma tentativa reusa os dois.
 - [ ] O coletor portado não tem `CvvField`, `tokenizeStoredCardCvv`, `saveChoice` nem nada de cartão salvo.
 - [ ] O cartão de provedor sem coletor aparece desabilitado na lista, pelo `resolveCollector`.
@@ -205,6 +205,134 @@ Não há suíte automatizada.
 - **Google Pay**, que cobra como cartão: 05.
 - **A retomada depois do reload:** 06. Um cartão em "processando" depois do reload segue o caminho da 06, sem o token, que não é guardado.
 
+## Implementação
+
+**Concluída em:** 2026-12-02 (código e checagens estáticas; falta o roteiro no navegador)
+
+### Camadas tocadas
+
+- **Tipos e helpers (novos):** `src/types/mercadopago.ts`, `src/helpers/cpf.ts`, `cpfValidation.ts`, `masked-input.ts`.
+- **Coletor (novo):** `src/components/board-payment/card/collectors/` (`collector-types`, `collector-map`, `SecureField`, `mercadopago/*`).
+- **Passo (novo):** `card/` (`CardPaymentStep`, `CardPaymentForm`, `use-card-payment-form`, `CardFieldPair`, `CardFailureAlert`, `card-failure`, `card-copy`, `use-card-capability`, `CardProcessing`, `PhoneCardStep`, `CardFullScreen`, `CardPanel`).
+- **Alterados (pequenos):** `BoardPaymentProvider` (`step`/`cardStep`/`openCardStep`/`closeCardStep`), `payment-cta.ts` (+card, `opensStep`, `instrument` anulável), `PaymentCta`, `use-start-charge` (`instrument`, `onResult`, copy de falha do cartão), `BoardChargeProvider` + `charge-idempotency` (token no conteúdo, `unresolvedCard`), `payment-methods.ts` (`resolveCollector`), `charge-step.ts` (fase `processing`), `ChargeStepContent`, `PaymentStepHost`, `BoardPaymentPage`, `BoardPaymentRoute`, `PhoneChargeStep`, `PaymentFullScreen`, `PaymentPanel`, `PaymentConfirmed`, `ChargeRefused`, `PendingChargeNotice`.
+
+### Contratos consumidos
+
+- `POST /boardMovements/{id}/charges` com `instrument: { kind: 'card', channel: 'card', token, brand }` (contrato inline; a #1638 não existe ainda).
+- SDK `https://sdk.mercadopago.com/js/v2`, carregado sob demanda quando o passo monta. O repo não tem CSP, então nada a liberar.
+- `/api/log` com `source`, `code` (tipo da falha), `message` (códigos de causa do provedor) e `url` sem query; nunca dado do cartão.
+
+### Variáveis de ambiente novas
+
+- Nenhuma.
+
+### Decisões que tomei por conta própria
+
+1. **Nome pedido no CTA do formulário**, antes de abrir o passo (o `usePayerName` da 03); o passo recebe `person` e o valor mostrado.
+2. **Token na chave e trava do retry no provider:** `ChargeContent` ganha `token`; as chaves ficam por canal (`keyRef` é um mapa), então um Pix sem resposta não trava o cartão. O cartão de uma criação sem resposta (`unresolvedCard`: token e bandeira) mora no `BoardChargeProvider`, junto da chave; o passo deriva a trava ao montar e ela sobrevive a fechar o passo e a girar o tablet. "Usar outro cartão" chama `discardUnresolvedCard()`. O cartão retido guarda também o conteúdo da tentativa (pessoa, valor e `split_mode`): com ele, o CTA abre o passo direto, sem pedir o nome, e o `start` reenvia exatamente aquele conteúdo (mesma chave, mesmo token, mesmo corpo); se o valor resolvido no saldo relido mudou, devolve `balance_changed` antes do envio. Tudo é limpo na troca de movimentação. A chave gasta tira o token da memória. Copy da trava: "Não confirmamos o envio do pagamento", com "Se o anterior tiver passado, a conta mostra." (derivada).
+3. **Sem retry por toast no cartão:** o toast de falha do cartão não tem "Tentar de novo" (token de uso único); o retry é o botão do passo.
+4. **`created`, `invalid`, `balance_changed` e `held_unavailable` fecham o passo.** O `balance_changed` mostra o toast da 03 e o token novo é descartado; com o cartão retido de pé o token **não** é descartado no `balance_changed`, porque o retido é validado contra o saldo e não contra a escolha de agora.
+5. **Fase `processing`** para cartão pendente; cartão `expired` cai no `ChargeRefused`.
+6. "Forma" da confirmação usa o nome curto (`Crédito`, `Pix`). "Tentar outro cartão" reabre o passo limpo com o mesmo nome e valor.
+7. **Copy derivada:** título do passo, "O cartão não está disponível agora", `offline`/`generic` com "validar" no lugar de "salvar" do client, "Seu pagamento de {R$} está sendo processado." / "Ver o pagamento" na coluna.
+8. Fechar o passo no celular volta ao formulário (sem navegar); sair da rota o fecha. `autocomplete="off"` no nome (tablet compartilhado). Coletor sem `lastDigits`.
+9. O token de uma chave não resolvida fica em memória no provider até o próximo `start`, o descarte ou a troca de mesa.
+10. **Falha de carga e de tokenização separadas:** a de carga (`onLoadFailed`) esconde os campos e oferece "Tentar de novo"; a de tokenização (`collect`) mantém os campos e o que foi digitado, e só `denied` remonta os campos.
+11. **Cancelamento por canal:** `chargeMessages.notCanceled/cancelFailed` recebem o canal; o cartão diz "o pagamento anterior", e a copy do Pix não mudou.
+12. **Âncora no deitado:** o rodapé da coluna só monta com `step === 'form'`.
+13. **Fechar durante o toque:** `isCardBusy` no `BoardPaymentProvider` desabilita o X, o Escape e o backdrop (tela cheia), o `onClose` do `Overlay` e a seta do celular.
+14. Título "Cartão de crédito" visível na tela cheia do tablet em pé; botão do rodapé ligado ao formulário por `form={formId}`; métricas em `card-metrics.ts`; `CPF_LENGTH` único.
+17. **`brand` obrigatório no cartão (decisão do dev, 2026-12-02):** o conector do Mercado Pago exige a bandeira e descarta em silêncio a cobrança sem ela, e a delivery-api (#1638) vai responder 422 de validação para `kind = card` sem `brand`. O contrato passa a ser `instrument: { kind, channel, token, brand }`. O coletor resolve a bandeira (`getPaymentMethods`) **antes** de tokenizar; sem ela, falha com `unknown_brand` ("Não reconhecemos a bandeira do cartão", derivada), os campos ficam e nenhum POST sai. `CollectedCard`, `UnresolvedCard` e o tipo do instrumento têm `brand` obrigatório.
+18. **Nits:** a comparação de nome virou `isSamePayer` em `services/person-identity.ts`, e com cartão retido o diálogo de nome usa o rótulo neutro "Continuar" (derivada), sem valor, porque o nome decide se é a mesma tentativa ("Tentar de novo · {valor retido}" no passo) ou uma nova ("Pagar {valor atual}").
+
+15. **B2 (decisão do dev, 2026-12-02, RN-05 contra RN-07):** no tablet o CTA pede o nome, com o campo vazio, mesmo com cartão retido. Nome normalizado igual ao do retido reaproveita o retido (mesmo conteúdo, chave e token); outro nome o descarta e a tentativa é nova, com chave e tokenização novas. No celular o atalho continua (o aparelho é da pessoa). Em todos os formatos, uma cobrança criada por outro canal descarta o retido. Girar o tablet e fechar e reabrir pela mesma pessoa mantêm a trava.
+16. **M5:** com o retido de pé, o `start` valida o conteúdo retido contra o saldo relido (`0 < amount <= restante`) e monta o instrumento do próprio retido, sem comparar com a escolha atual. Se não couber, descarta e devolve `held_unavailable` (copy própria: "O valor da tentativa anterior já não cabe na conta…", derivada). O passo travado mostra "Tentar de novo · R$ …" e "Usar outro cartão" fecha o passo e volta ao formulário (fica desabilitado durante o toque), para o cartão novo não ser tokenizado contra valor velho.
+
+### Como testar
+
+1. `yarn dev`, `/board/payment?session=<uuid>` com `payment-options` do override (card/mercadopago/sandbox/`TEST-…`), roteiro da seção "Testes" (10 passos).
+
+### Validação no navegador
+
+2026-12-02. O dev server da worktree rodou na porta 3469 contra a API local, com a mesa 005 aberta, nos formatos 390 × 844, 820 × 1180 e 1180 × 820.
+
+**Como foi montado:**
+- A loja local não tem `public_key` de cartão. Por isso o SDK do Mercado Pago foi trocado por um **SDK falso**, servido pelo Playwright no próprio endereço `sdk.mercadopago.com/js/v2`. Ele cria cada campo seguro como um `input`, e o `createCardToken` e o `getPaymentMethods` são controlados pelo teste. Não há mock no código do app.
+- As rotas de cobrança foram servidas pelo Playwright.
+- O socket é real: a feature 66 rodou localmente na 3030.
+
+**Envio e confirmação:**
+- 1 `POST` com `instrument { kind: "card", channel: "card", token, brand: "visa" }`, sem nenhum dado de cartão ou CPF no corpo;
+- o SDK carregou uma vez;
+- o `paid` pelo socket leva à confirmação "Forma: Crédito", sem dígitos.
+
+**A trava do retry (B1):**
+- o `POST` sem resposta mostra "Não confirmamos o envio do pagamento…";
+- a trava sobrevive ao giro de em pé para deitado e a fechar e reabrir;
+- o retry sai com a **mesma** chave, o **mesmo** token e o corpo idêntico, sem tokenizar de novo.
+
+**O nome no tablet (B2, decisão do dev):**
+- com o cartão retido, o CTA pede o nome vazio, e o confirmar do diálogo diz "Continuar", sem valor;
+- "ana" volta à trava "Tentar de novo · R$ 95,43", com o retry idêntico;
+- "Bia" abre o passo sem trava e com os campos vazios, e o `POST` sai com chave nova, token novo e `person: Bia`;
+- no celular, o CTA abre a trava direto, sem diálogo.
+
+**O valor mudou (M5):**
+- com o retido de R$ 95,43 e a escolha em "Dividir", o formulário mostra R$ 47,72, e o passo fica em "Tentar de novo · R$ 95,43";
+- "Usar outro cartão" volta ao formulário;
+- com o saldo relido abaixo do retido, aparece o toast "O valor da tentativa anterior já não cabe na conta…", o passo fecha, sai 0 `POST` e a trava some.
+
+**Outro canal:** criar um Pix com o retido de pé descarta a trava do cartão.
+
+**Bandeira obrigatória (decisão do dev):**
+- sem bandeira resolvida aparece "Não reconhecemos a bandeira do cartão…", sem tokenizar, com 0 `POST` e os campos mantidos;
+- com a bandeira, o `POST` sai com `brand: visa`.
+
+**Fechar, tokenização e toasts:**
+- fechar fica desabilitado durante o toque;
+- uma queda de rede na tokenização mantém os 3 campos com os valores, com "Não foi possível validar o cartão";
+- a negação da tokenização mostra a mensagem própria, sem `POST`;
+- no tablet deitado, o toast não cobre o CTA do painel;
+- o 403 no cancelamento diz "o pagamento anterior".
+
+**Verificação estática:**
+- `npx next typegen && npx tsc --noEmit` e `npx eslint src app scripts` passam;
+- o `next build` com as vars de restaurante passa, com `/board/payment` de 2,05 kB;
+- não há storage em `card/`;
+- nada muda em `src/theme/`, `src/components/ui/` nem `src/fonts/`.
+
+### O que NÃO foi verificado
+
+- **Mercado Pago real em sandbox:**
+  - a tokenização e os iframes reais, com alturas, cores no modo escuro e o leitor de tela nos campos seguros;
+  - voltar no navegador com os iframes no histórico.
+
+  É preciso uma `public_key` de sandbox da loja.
+- **Tablet deitado estreito:** o `Overlay` virando `Sheet` entre 744 e 1023 de largura, com o arraste para fechar durante o toque.
+- **O passo travado deixado aberto no tablet:** a próxima pessoa toca "Tentar de novo" sem passar pelo nome. É um resíduo aceito pela fronteira que o dev escolheu.
+
 ## Branch
 
-`task/64-board-card-charge-collector`, base sugerida: `task/63-board-pix-charge-wait` (ou `feat/indoor-v2`, se a 03 já tiver mergeado). Corre em paralelo com a 06.
+`task/64-board-card-charge-collector`, cortada de `task/63-board-pix-charge-wait` (08286f4, PR #105) em 2026-12-02, numa worktree própria (`.claude/worktrees/task-64-board-card-charge-collector`), em paralelo com a 06.
+
+## Follow-ups identificados em review
+
+- **(merge com a 06) O que a #64 trata depois do merge.** Num merge simulado com a `task/66` enviada (PR #106, `bb24b90`), seis arquivos conflitam:
+  - `BoardChargeProvider.tsx`: o import, o `keyRef` (mapa por canal × registro único, mais o `createErrorRef` da 06) e o desfecho do `postCharge`. Ficam o mapa, o `unresolvedCard` e o `token` no `content`, e entra o `createErrorRef.current = lastError`;
+  - `charge-step.ts`: a união das fases fica com `resuming` e `processing`. O `resuming` (retomada sem a primeira leitura) vem antes do `processing` do cartão;
+  - `PendingChargeNotice.tsx`: `charge === undefined` mostra a frase de retomada da 06, e o resto mostra a do cartão ou a do Pix;
+  - `use-start-charge.ts`: o toast de falha do cartão fica com a frase do cartão, mais o `code` quando não há `message`, e continua sem "Tentar de novo";
+  - `ChargeRefused.tsx`: o "Tentar outro cartão" de uma tentativa retomada tem `person: null`, e o `tsc` acusa (`ChargeRefused.tsx(42,24)`). Passa pelo `useRetryPerson().ensurePerson()` antes do `openCardStep`;
+  - `PaymentStepHost.tsx`: ficam as duas linhas de hook.
+
+  Fora dos conflitos de texto:
+  - o `start` mescla sem conflito de texto e quebra: o `resolveCreateFailure` e o `rememberChargeRecord` da 06 leem `resolved`, que não existe no ramo do cartão retido. O `tsc` acusa `Cannot find name 'resolved'`. No ramo do retido, `sentAmount` é `held.amount`, o `split_mode` do registro é o do retido, e o `resolve` passado à 06 valida o retido (`0 < held.amount ≤ restante`), e não a escolha atual. Sem isso, o 422 de negócio de um retry retido volta a dar o "A conta mudou" falso;
+  - o `failureMessage` da 06 recebe só `failed`: o `held_unavailable` tem de ser tratado antes do toast genérico.
+
+  O `tsc` não pega o resto:
+  - `CardPaymentStep.handleResult` tem de fechar o passo também em `state_changed` e `table_gone`. Sem isso, no tablet, a `CardFullScreen` ou o `CardPanel` ficam por cima da "conta paga" ou do portão da sessão;
+  - o `CardProcessing` ganha o `ChargeRefreshFailed` da 06, como as esperas do Pix ganharam.
+- **(06) Código do erro na falha do cartão.** O toast "Não foi possível processar o pagamento." e o `generic` da tokenização não mostram código (rule `busca-de-dados`). O `code` do `failed` da 06 resolve o primeiro, e as causas do provedor (`E301`…) servem para o segundo.
+- **Retry de chave não resolvida: replay antes da releitura.** O `start` relê o saldo antes do `POST`. Se o primeiro cartão, que ficou sem resposta, foi pago, o "tudo que falta" muda, e a pessoa vê "A conta mudou: agora falta R$ 0,00" no lugar da confirmação. Com chave `unresolved` e o mesmo instrumento, o replay do servidor é a resposta certa, e a releitura vem depois. Vale também para o `held_unavailable`: hoje o retido que não cabe é descartado sem tentar o replay, que revelaria uma cobrança já nascida. Sem replay, o servidor recusa acima do saldo (422), então reenviar não cria cobrança nova.
+- **A leitura com teto do "Pix sem código" vale para o cartão.** `hasCode` é sempre falso no cartão, então o `pending` faz `GET` em 2, 4, 8 e 16 s. Na prática é polling de estado por 30 s. Ajuda, porque o cartão volta em segundos, mas não está registrado: nomear (`hasPayload`) ou decidir.
+- **Foco no passo do cartão no celular.** Tocar "Pagar R$" desmonta o CTA, e o foco cai no `body`. É um formulário: o foco vai para o título ou para o primeiro campo. É o mesmo follow-up de transições da 03.

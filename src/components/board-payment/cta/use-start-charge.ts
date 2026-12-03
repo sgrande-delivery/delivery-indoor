@@ -4,10 +4,11 @@ import { useCallback } from 'react';
 import { formatCents } from '@/helpers/money';
 import { PAY_OFFLINE_MESSAGE } from '@/helpers/pay-offline-copy';
 import { useBoardPayment } from '@/providers/board-payment';
-import { useBoardCharge, type AmountResolution } from '@/providers/board-charge';
+import { useBoardCharge, type AmountResolution, type StartChargeResult } from '@/providers/board-charge';
 import { usePaymentToast } from '@/providers/board-charge/payment-toast';
-import type { BoardPaymentOptions, Cents } from '@/types/board-payment';
+import type { BoardPaymentOptions, Cents, ChargeInstrument } from '@/types/board-payment';
 import { computeResolvedAmount } from '../amount/use-resolved-amount';
+import { cardCopy } from '../card/card-copy';
 import { outcomeCopy } from '../outcome/outcome-copy';
 import { pixCopy } from '../pix/pix-copy';
 import type { PaymentCtaSpec } from './payment-cta';
@@ -18,6 +19,10 @@ export interface StartChargeArgs {
   shownAmount: Cents | null;
   /** Vem de "Gerar outro" ou "Tentar de novo": o valor da tela é o da tentativa velha, e o formulário o atualiza. */
   isFromOutcome?: boolean;
+  /** O instrumento que só existe depois de um passo (o token do cartão); sem ele vale o do `cta`. */
+  instrument?: ChargeInstrument;
+  /** O desfecho do `start`, para o passo que o chamou saber se a cobrança nasceu. */
+  onResult?: (result: StartChargeResult) => void;
 }
 
 /**
@@ -37,13 +42,21 @@ export function useStartCharge(): (args: StartChargeArgs) => Promise<void> {
         return resolved.ok ? { ok: true, amount: resolved.amount, split_mode: resolved.split_mode } : { ok: false };
       };
 
+      const instrument = args.instrument ?? args.cta.instrument;
+
+      if (instrument === null) {
+        return;
+      }
+
       const result = await start({
         channel: args.cta.channel,
-        instrument: args.cta.instrument,
+        instrument,
         person: args.person,
         shownAmount: args.shownAmount,
         resolve,
       });
+
+      args.onResult?.(result);
 
       if (result.kind === 'created' || result.kind === 'ignored') {
         return;
@@ -65,6 +78,12 @@ export function useStartCharge(): (args: StartChargeArgs) => Promise<void> {
         return;
       }
 
+      if (result.kind === 'held_unavailable') {
+        showAfterRender({ message: cardCopy.heldUnavailable, variant: 'info' });
+
+        return;
+      }
+
       if (result.kind === 'balance_changed') {
         if (args.isFromOutcome) {
           dismiss();
@@ -75,10 +94,13 @@ export function useStartCharge(): (args: StartChargeArgs) => Promise<void> {
         return;
       }
 
+      // o token do cartão é de uso único: quem repete é o botão do passo, que decide se reaproveita o da chave em aberto
       showAfterRender({
-        message: outcomeCopy.generateFailed,
+        message: args.cta.channel === 'card' ? cardCopy.chargeFailed : outcomeCopy.generateFailed,
         variant: 'error',
-        action: { label: pixCopy.retry, onClick: () => void startCharge(args) },
+        ...(args.cta.channel === 'card'
+          ? {}
+          : { action: { label: pixCopy.retry, onClick: () => void startCharge(args) } }),
       });
     },
     [amountChoice, dismiss, markAmountAttempted, showAfterRender, start]
