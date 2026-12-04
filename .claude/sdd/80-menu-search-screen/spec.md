@@ -1,6 +1,6 @@
 # Spec — Busca do cardápio: tela própria com resultado ao digitar
 
-**Status:** rascunho
+**Status:** entregue
 **Criada em:** 2026-11-24
 **Escopo:** front-end
 **Issue:** [#80](https://github.com/sgrande-delivery/delivery-indoor/issues/80)

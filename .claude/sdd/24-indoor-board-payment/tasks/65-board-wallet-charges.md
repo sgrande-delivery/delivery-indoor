@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** 03 ([#63](https://github.com/sgrande-delivery/delivery-indoor/issues/63)), 04 ([#64](https://github.com/sgrande-delivery/delivery-indoor/issues/64))
-**Status:** pendente — **com uma parte parada por divergência**: o Google Pay no tablet (decisão pendente 8 da spec). O `/execute` para nesse ponto e pergunta ao dev.
+**Status:** pendente, **adiada em 2026-12-03** por decisão do dev: nem o app do cliente tem pagamento com carteiras ainda (ver "Decisões tomadas" da spec). Quando voltar, uma parte segue parada por divergência: o Google Pay no tablet (decisão pendente 8 da spec). O `/execute` para nesse ponto e pergunta ao dev.
 
 ## Objetivo
 
