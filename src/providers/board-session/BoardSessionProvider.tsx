@@ -13,7 +13,7 @@ import React, {
 import { useBoardMovement } from '@/hooks/use-board-movement';
 import { isBoardMovementId } from '@/services/board-movement';
 import { BoardSessionState, EntrySession, resolveBoardSessionState } from './board-session-state';
-import { forgetSession, readEntrySession, rememberSession } from './entry-session';
+import { forgetSession, readEntrySession, readEntryToken, rememberSession } from './entry-session';
 
 export type { BoardSessionState, NoTableReason } from './board-session-state';
 
@@ -22,6 +22,8 @@ export type BoardSessionValue = BoardSessionState & {
   isLoading: boolean;
   /** `status === 'ready'` — o que a sacola consulta para permitir enviar */
   hasTable: boolean;
+  /** A credencial da mesa corrente, ou `null`: sem mesa pronta, sem fragmento na entrada ou de outra movimentação. */
+  boardSessionToken: string | null;
   /** Com id, refaz o GET; resolve quando a resposta chega. Sem id, relê URL e storage. */
   retry: () => Promise<void>;
   /** Só a partir de `no-table`: entra em `browsing` até o reload. */
@@ -40,11 +42,19 @@ function holdNoTableWhileRetrying(next: BoardSessionState, previous: BoardSessio
 
 export function BoardSessionProvider({ children }: PropsWithChildren): React.ReactElement {
   const [entry, setEntry] = useState<EntrySession>(undefined);
+  const [entryToken, setEntryToken] = useState<string | null>(null);
   const [isBrowsing, setIsBrowsing] = useState(false);
 
-  useEffect(() => {
-    setEntry(readEntrySession());
+  const loadEntry = useCallback((): void => {
+    const id = readEntrySession();
+
+    setEntry(id);
+    setEntryToken(id ? readEntryToken(id) : null);
   }, []);
+
+  useEffect(() => {
+    loadEntry();
+  }, [loadEntry]);
 
   const query = useBoardMovement(entry ?? null);
   const { data, error, isError, isFetching, refetch } = query;
@@ -76,6 +86,7 @@ export function BoardSessionProvider({ children }: PropsWithChildren): React.Rea
   useEffect(() => {
     if (entry && (reason === 'not-found' || reason === 'closed')) {
       forgetSession(entry);
+      setEntryToken(null);
     }
   }, [entry, reason]);
 
@@ -85,8 +96,8 @@ export function BoardSessionProvider({ children }: PropsWithChildren): React.Rea
       return;
     }
 
-    setEntry(readEntrySession());
-  }, [entry, refetch]);
+    loadEntry();
+  }, [entry, refetch, loadEntry]);
 
   const browseWithoutTable = useCallback((): void => {
     if (status === 'no-table') {
@@ -99,10 +110,11 @@ export function BoardSessionProvider({ children }: PropsWithChildren): React.Rea
       ...state,
       isLoading: status === 'loading',
       hasTable: status === 'ready',
+      boardSessionToken: status === 'ready' ? entryToken : null,
       retry,
       browseWithoutTable,
     }),
-    [state, status, retry, browseWithoutTable]
+    [state, status, entryToken, retry, browseWithoutTable]
   );
 
   return <BoardSessionContext.Provider value={value}>{children}</BoardSessionContext.Provider>;

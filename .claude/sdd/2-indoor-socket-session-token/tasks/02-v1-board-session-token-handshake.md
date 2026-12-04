@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor, branch **`master`** (v1, em produção: Next 13.2 Pages Router, Material-UI v4, Redux)
 **Depende de:** 01, pelo contrato. Não depende do deploy dela (ver Contexto)
-**Status:** pendente
+**Status:** shipped
 
 ## Objetivo
 
@@ -187,4 +187,54 @@ Este repo não tem suíte automatizada. A verificação é manual e reprodutíve
 
 ## Branch
 
-`task/02-v1-board-session-token-handshake`, base sugerida: `master`. **O merge desta PR é deploy em todos os projetos da Vercel.** O `/ship` precisa dizer isso no corpo da PR, e o roteiro do passo 4 tem que estar feito antes.
+`task/02-v1-board-session-token-handshake`, cortada de `origin/master` (`711a486`) em 2026-12-03, na worktree `.claude/worktrees/task-02-v1-board-session-token-handshake`, em paralelo com a 04 no `delivery-socket-api`. **O merge desta PR é deploy em todos os projetos da Vercel.** O `/ship` precisa dizer isso no corpo da PR, e o roteiro do passo 4 tem que estar feito antes.
+
+## Implementação
+
+**Concluída em:** 2026-12-03
+
+### Camadas tocadas
+
+- `src/helpers/board-session-token.ts` (novo): chave do storage e `readBoardSessionToken(session)`.
+- `src/helpers/board-session-token-capture.ts` (novo): só o script de captura, importado apenas pelo `_document` (fora do bundle do cliente). O global `window.__indoorBoardSessionToken` é tipado com `declare global` neste mesmo arquivo.
+- `pages/_document.tsx`: script de captura como primeiro filho do `<Head>`, antes do favicon e do gtag.
+- `src/store/socket-store.ts`: `connect(id, boardSessionToken?)` e `setAuth` põem `board_session_token` no `auth` só quando há token; `io server disconnect` passa a dizer `board_session_token=present|absent`.
+- `src/hooks/use-board-socket.ts`: lê `?session` de `window.location.search` uma vez na conexão, resolve o token e avisa no console quando não há. `use-client-socket.ts` não mudou.
+
+### Contratos consumidos
+
+- Entrada: `{board_app_url}?session={id}#board_session_token={jwt}` (delivery-api `FindOrCreateMovementUseCase.php:63`). Handshake do `/board`: `auth: { 'x-restaurant-uuid', board_session_token }`. O JWT não é decodificado.
+
+### Variáveis de ambiente novas
+
+- Nenhuma.
+
+### Decisões que tomei por conta própria
+
+- Global declarado com `declare global` no próprio helper (sem `.d.ts` separado).
+- Leitor procura match na memória primeiro e depois no storage (`find`): a memória é a mais fresca, e um storage de outra movimentação não esconde a entrada atual.
+- `console.warn` exato: `socket board: connecting without board_session_token`, só quando ainda não há socket (`store.getSnapshot().socket === null`), sem presumir a causa.
+- `console.error` do `io server disconnect`: `socket <namespace>: disconnected by server, reason=io server disconnect, board_session_token=present|absent`, vindo de `this.auth`. O `/client` também imprime, sempre `absent` (a mesma classe serve os dois; não ramifiquei).
+- Fragmento sem `session` na URL: o token sai da URL mas não é guardado.
+
+### Como testar
+
+Roteiro do passo 4 da seção Testes.
+
+### O que NÃO foi verificado
+
+- Roteiro em navegador (passo 4) e ponta a ponta com JWT real (passo 5): ficam com o dev. No HTML do build confirmei só que o script de captura vem antes do `gtag('config'`.
+- Os critérios que dependem de navegador acima ficam por marcar até o roteiro.
+
+### Rodada de review
+
+- Aviso de "sem credencial" só quando não há socket (o efeito reroda a cada `kitchen_state_changed`), com texto em inglês que não presume a causa.
+- Script de captura com `{}` nos `if` e `var location` por extenso; `catch {` sem variável no leitor; memória antes do storage; `isEntry` com narrowing por `in`, sem `as`.
+- Script movido para `board-session-token-capture.ts`: `grep -c replaceState .next/static/chunks/pages/_app-*.js` = 0 (a string saiu do bundle).
+- Comentário de WHY no `_document` sobre a ordem e sobre `next/head`; comentário do helper enxugado.
+
+## Follow-ups identificados em review
+
+- **RN-08 na v1:** a entrada do storage não sai quando a mesa é dada como fechada ou inexistente. A task não pediu; depois da 05 o efeito é nulo (token de movimentação fechada não dá acesso a nada e some quando a aba fecha). Decidir entre implementar ou registrar na spec que a v1 aceita o resíduo.
+- **Portão da 06:** uma página cuja carga inicial não tem `?session` (reload em `/menu/x` alcançado por link sem `?session`) conecta o `/board` sem token pela vida da página. Depois da 06 essa conexão é recusada, o socket.io não reconecta e o `connect` não roda de novo, então uma navegação client-side para `/board?session=A` fica sem tempo real até o reload, mesmo com o token de A no storage.
+- **Ordem da captura:** a invariante "a captura roda antes do analytics" depende de nenhum `<script>` entrar por `next/head`, que o Next renderiza antes dos filhos do `<Head>` do document.

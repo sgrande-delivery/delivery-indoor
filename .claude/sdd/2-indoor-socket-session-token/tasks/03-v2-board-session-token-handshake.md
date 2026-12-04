@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor, branch **`feat/indoor-v2`** (o redesign: Next 15 App Router, MUI 9, React Query)
 **Depende de:** 01, pelo contrato; [#36](https://github.com/sgrande-delivery/delivery-indoor/issues/36) (`BoardSessionProvider`, `entry-session.ts`); task 06 da [#23](https://github.com/sgrande-delivery/delivery-indoor/issues/23) ("Tempo real do `/board`", o hook do socket da conta)
-**Status:** pendente
+**Status:** shipped
 **Alinhado à #58 (task 06 da #23) e à #24 (2026-11-23):** a mudança 6 passa a nomear o que a #58 cria (`useBoardSocketConnection` em `src/hooks/use-board-socket.ts`, o `handleDisconnect` de `use-board-realtime.ts` e a constante `restaurantUuid`), e sai o "se a #23/06 já o fizer": ela não manda credencial, de propósito. O socket que recebe o token é o mesmo que o pagamento da #24 escuta, então a credencial vale também para a espera do pagamento.
 
 ## Objetivo
@@ -126,8 +126,8 @@ Este repo não tem suíte automatizada. A verificação é manual e reprodutíve
 - [ ] Sessão diferente da do token: o handshake vai sem token, com aviso no console
 - [ ] Mesa `closed` ou `not-found` remove `indoor:board-session` e `indoor:board-session-token`. Nada é gravado em `localStorage`
 - [ ] `io server disconnect` do `/board` aparece no console com `board_session_token=present|absent`, sem o valor, e não liga o estado offline
-- [ ] `npx tsc --noEmit` sem erros
-- [ ] `npx next build` concluindo com as vars de restaurante injetadas
+- [x] `npx tsc --noEmit` sem erros
+- [x] `npx next build` concluindo com as vars de restaurante injetadas
 
 ## Fora de escopo
 
@@ -141,4 +141,43 @@ Este repo não tem suíte automatizada. A verificação é manual e reprodutíve
 
 ## Branch
 
-`task/03-v2-board-session-token-handshake`, base sugerida: `feat/indoor-v2`, depois de a #36 e a task 06 da #23 mergearem nela (ou a branch da #23/06, se ela ainda não tiver mergeado).
+`task/03-v2-board-session-token-handshake`, cortada de `origin/feat/indoor-v2` (`f545f2e`, com a #36 e a #58 já mergeadas) em 2026-12-04, na worktree `.claude/worktrees/task-03-v2-board-session-token-handshake`, em paralelo com a 05 e a 06 no `delivery-socket-api`.
+
+## Implementação
+
+**Concluída em:** 2026-12-04 (validação em navegador pendente, é do dev)
+
+### O que mudou por arquivo
+
+- `src/providers/board-session/board-session-token.ts` (novo): a chave `indoor:board-session-token`, o tipo `BoardSessionTokenEntry` e o `declare global` da cópia em memória (`window.__indoorBoardSessionToken`). Sem imports.
+- `src/providers/board-session/board-session-token-capture.ts` (novo): o script inline (`captureBoardSessionTokenScript`). `replaceState(history.state, …)` antes de guardar, só a chave `board_session_token` sai do fragmento, guarda `{ session, token }` em memória e no `sessionStorage`, tudo em `try/catch`. Importado só pelo layout.
+- `app/layout.tsx`: o script é o primeiro filho do `<head>`, com comentário de WHY.
+- `src/providers/board-session/entry-session.ts`: `readEntryToken(sessionId)` (memória antes do storage, só devolve se o `session` bate) e `forgetSession(id)` removendo também a chave do token e a cópia em memória quando o `session` dela é o `id`.
+- `src/providers/board-session/BoardSessionProvider.tsx`: `boardSessionToken` no valor (`null` fora de `ready`). Lido junto com a entrada, no efeito inicial e no `retry` sem id, via `loadEntry`; zerado no efeito do `forgetSession`.
+- `src/store/socket-store.ts`: `connect(id?, boardSessionToken?)` e `setAuth` com `board_session_token` só quando vem.
+- `src/hooks/use-board-socket.ts`: `useBoardSocketConnection(restaurantUuid, sessionId, boardSessionToken)`, token nas deps do efeito (troca é desconectar e conectar), `console.warn('socket board: connecting without board_session_token')` uma vez por conexão nova (está dentro do efeito, que só roda quando a identidade muda).
+- `src/components/board/realtime/use-board-realtime.ts`: passa `boardSessionToken` ao hook, e o ramo `io server disconnect` loga `board_session_token=present|absent` sem chamar `reportConnectionLost`.
+
+### Decisões que tomei por conta própria
+
+- **Dois módulos em vez de um** (a task pedia um só): `board-session-token.ts` (chave, tipo) e `board-session-token-capture.ts` (script). Com os dois juntos, o leitor do cliente (`entry-session.ts`) arrastava a string do script para o bundle (medido: `fragment.delete` apareceu em `chunks/991-*.js`). Separados, `grep` nos chunks dá vazio. Mesma lição da v1.
+- O log do `io server disconnect` com `present|absent` fica no `handleDisconnect` (como a task diz), e não no `SocketStore` (como a v1). O `SocketStore` já loga `disconnected by server, reason=…` para qualquer namespace; então a linha aparece duas vezes no `/board`. Não toquei o log existente do store.
+- O `hasBoardSessionToken` (boolean) entra nas deps do efeito de listeners do `useBoardRealtime`, em vez do valor do token, para o valor não circular em mais lugar do que precisa.
+- `forgetSession` também apaga a cópia em memória, a credencial sai quando a mesa é dada como fechada (RN-08). Não é por causa do `retry`: depois do `closed` ele refaz o GET e não chama `loadEntry`.
+- Aviso de "sem credencial" com o texto da v1, em inglês, como os outros logs do socket; a task trazia outro texto em português.
+
+### Rodada de review (2026-12-04)
+
+- Comentário do `<head>` corrigido: o React do App Router sobe os `<script async src>` para o topo, então a invariante é a captura antes do **inline** com `gtag('config', …)`, e nenhum inline síncrono antes dela. Saíram as menções a `next/head` e a `'use client'` do barrel; o motivo do import direto é o barrel ser importado por componentes do cliente.
+- `sessionToken` virou `boardSessionToken` (provider, hook, realtime; `hasBoardSessionToken`), para não confundir com o `sessionToken` da sacola (RN-11).
+- Comentários acima de 120 colunas quebrados; a linha do `replaceState` no script ganhou a variável `cleanHash`.
+
+### Verificação
+
+- `npx next typegen` + `npx tsc --noEmit`: sem erros.
+- `npx eslint src app scripts`: sem erros e sem warnings novos (só o aviso de configuração do `eslint-plugin-react`, que já existia).
+- `next build` com as vars de restaurante: compilou e prerenderizou, sem erro de `window`/`sessionStorage`. No `.next/server/app/index.html` o script da captura vem antes do `gtag('config'`. A string do script não está em `.next/static`.
+
+### O que NÃO foi verificado
+
+- Tudo do roteiro de navegador (passos 4.1 a 4.7 e o ponta a ponta com JWT real): sem `next dev`, sem navegador, sem socket que aceite o token (task 04 em review).

@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** **`delivery-api`**. Esta task **não** é implementada neste repositório, e o `/execute` daqui não a executa
 **Depende de:** [delivery-api#1757](https://github.com/sgrande-delivery/delivery-api/issues/1757), na mesma spec de lá
-**Status:** pendente — especificada na `delivery-api`
+**Status:** shipped ([api#1979](https://github.com/sgrande-delivery/delivery-api/pull/1979), em produção na `v3.22.0`)
 
 ## Objetivo
 
