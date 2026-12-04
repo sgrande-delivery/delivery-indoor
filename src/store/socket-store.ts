@@ -33,7 +33,7 @@ export class SocketStore {
     };
   }
 
-  connect(id?: string) {
+  connect(id?: string, boardSessionToken?: string | null) {
     if (this.socket) {
       return;
     }
@@ -41,7 +41,7 @@ export class SocketStore {
     const url = `${this.url}/${this.namespace}`;
 
     if (id) {
-      this.setAuth(id);
+      this.setAuth(id, boardSessionToken);
     }
 
     const socket = io(url, {
@@ -66,7 +66,11 @@ export class SocketStore {
       this.emit();
 
       if (reason === 'io server disconnect') {
-        console.error(`socket ${this.namespace}: disconnected by server, reason=${reason}`);
+        const credential = this.auth?.board_session_token ? 'present' : 'absent';
+
+        console.error(
+          `socket ${this.namespace}: disconnected by server, reason=${reason}, board_session_token=${credential}`
+        );
       } else {
         console.warn(`socket ${this.namespace}: disconnect, reason=${reason}`);
       }
@@ -81,10 +85,10 @@ export class SocketStore {
     this.emit();
   }
 
-  private setAuth(id: string) {
-    this.auth = {
-      'x-restaurant-uuid': id,
-    };
+  private setAuth(id: string, boardSessionToken?: string | null) {
+    this.auth = boardSessionToken
+      ? { 'x-restaurant-uuid': id, board_session_token: boardSessionToken }
+      : { 'x-restaurant-uuid': id };
   }
 
   private emit() {
