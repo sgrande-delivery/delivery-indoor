@@ -24,8 +24,10 @@ export function useBoardRealtime(): void {
   const queryClient = useQueryClient();
   const { reportConnectionLost } = useConnectivity();
   const sessionId = session.status === 'ready' ? session.sessionId : null;
+  const { boardSessionToken } = session;
+  const hasBoardSessionToken = boardSessionToken !== null;
 
-  useBoardSocketConnection(restaurantUuid, sessionId);
+  useBoardSocketConnection(restaurantUuid, sessionId, boardSessionToken);
 
   const { socket } = useBoardSocket();
 
@@ -60,6 +62,9 @@ export function useBoardRealtime(): void {
       }
 
       if (reason === SERVER_DISCONNECT) {
+        console.error(
+          `socket board: disconnected by server, board_session_token=${hasBoardSessionToken ? 'present' : 'absent'}`
+        );
         batcher.schedule(['movement']);
 
         return;
@@ -93,5 +98,5 @@ export function useBoardRealtime(): void {
       socket.off('disconnect', handleDisconnect);
       batcher.cancel();
     };
-  }, [socket, sessionId, queryClient, reportConnectionLost]);
+  }, [socket, sessionId, hasBoardSessionToken, queryClient, reportConnectionLost]);
 }

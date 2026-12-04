@@ -8,6 +8,7 @@ import { bricolageGrotesque, sora } from 'src/fonts';
 // Import direto do módulo puro, e não do barrel src/theme: o barrel arrasta createTheme e components,
 // que dependem de @mui/material, para o grafo deste server component.
 import { COLOR_SCHEME_ATTRIBUTE, DEFAULT_COLOR_SCHEME_MODE } from 'src/theme/color-scheme';
+import { captureBoardSessionTokenScript } from 'src/providers/board-session/board-session-token-capture';
 import 'src/styles/global.css';
 
 const PLATFORM_ANALYTICS_ID = 'G-287R3N6K2F';
@@ -31,6 +32,14 @@ export default function RootLayout({ children }: PropsWithChildren): ReactElemen
   return (
     <html lang="pt-BR" className={`${sora.variable} ${bricolageGrotesque.variable}`} suppressHydrationWarning>
       <head>
+        {/*
+          Antes do inline com gtag('config', …), que dispara o page_view com a URL da página: a captura tira o
+          #board_session_token da URL antes disso. O React do App Router sobe os <script async src> para o topo do
+          <head>, então o gtag/js carrega antes, mas ele só envia hit depois do config. Nenhum script inline síncrono
+          pode entrar antes da captura neste <head>. Import direto do módulo de captura, e não do barrel
+          src/providers/board-session, que componentes do cliente importam e levaria a string para o bundle.
+        */}
+        <script dangerouslySetInnerHTML={{ __html: captureBoardSessionTokenScript }} />
         <script async src={`https://www.googletagmanager.com/gtag/js?id=${PLATFORM_ANALYTICS_ID}`} />
         <script dangerouslySetInnerHTML={createAnalyticsTag(PLATFORM_ANALYTICS_ID)} />
       </head>
