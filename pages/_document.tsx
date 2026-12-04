@@ -3,6 +3,7 @@ import Document, { Head, Main, NextScript, Html } from 'next/document';
 import { ServerStyleSheets } from '@material-ui/core/styles';
 import axios from 'axios';
 import fs from 'fs';
+import { captureBoardSessionTokenScript } from 'src/helpers/board-session-token-capture';
 
 type DocumentProps = {
   gaId: string;
@@ -69,6 +70,9 @@ export default class MyDocument extends Document<DocumentProps> {
     return (
       <Html lang="pt-BR">
         <Head>
+          {/* Tem de ficar antes do gtag('config') e do fbq('track', 'PageView'), que leem a URL.
+              Nenhum <script> pode entrar por next/head: o Next o renderiza antes dos filhos deste <Head>. */}
+          <script dangerouslySetInnerHTML={{ __html: captureBoardSessionTokenScript }} />
           <link rel="icon" href="/images/favicon.png" />
           <link rel="manifest" href="/manifest.json" />
           {themeColor && <meta name="theme-color" content={themeColor} />}
