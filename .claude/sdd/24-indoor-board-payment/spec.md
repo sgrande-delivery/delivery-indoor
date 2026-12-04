@@ -1,6 +1,6 @@
 # Spec — Pagamento da conta da mesa pelo app
 
-**Status:** rascunho
+**Status:** entregue, menos as carteiras: a 05 ([#65](https://github.com/sgrande-delivery/delivery-indoor/issues/65)) foi adiada em 2026-12-03 (ver "Decisões tomadas")
 **Criada em:** 2026-11-16
 **Escopo:** cross-repo
 **Issue:** [#24](https://github.com/sgrande-delivery/delivery-indoor/issues/24)
@@ -142,3 +142,4 @@ O protótipo é fonte de **layout, hierarquia, copy e estados**. **Token — cor
 - **2026-11-23 — o contrato de socket é o da delivery-socket-api#66 revisada**, e não o do PR socket#67 (decisão do dev): `board.charge_updated` com `{ charge_id, status, amount, expires_at }`, **sem** `amount_due_after` e **sem** `person_label`, porque o tablet é compartilhado. Corrige o "Contrato assumido".
 - **2026-11-23 — sair da espera por `board_payment_added` é errado** (decisão do dev): ele pode mostrar "pago" quando o garçom lançou dinheiro no PDV, e não diz qual cobrança foi paga. Só o `board.charge_updated` com o próprio `charge_id`, ou o `GET` da cobrança, tira o aparelho da espera. Corrige a RN-08.
 - **2026-11-23 — cancelar a cobrança (RF-13) e o motivo da recusa (RF-15) entram na api** (decisão do dev): [delivery-api#1762](https://github.com/sgrande-delivery/delivery-api/issues/1762), `POST …/charges/{chargeId}/cancel` com `cancel_token`, e [#1763](https://github.com/sgrande-delivery/delivery-api/issues/1763), `refusal_reason` num conjunto fechado. Esta frente os consome, pelo "Contrato assumido".
+- **2026-12-03 — carteiras ficam para depois** (decisão do dev): nem o app do cliente tem pagamento com carteiras ainda. A 05 ([#65](https://github.com/sgrande-delivery/delivery-indoor/issues/65)) continua especificada e pendente, e a decisão pendente 8 (Google Pay no tablet) segue aberta para quando ela voltar. Efeito no que já foi entregue: se a loja mandar `wallet_nupay` ou `wallet_googlepay` pagável em `payment-options`, a forma aparece na lista da 01 e pode ser marcada, mas o rodapé fica sem CTA, porque o `paymentCtaFor` só registra Pix e cartão. Esconder as carteiras até a 05 seria uma task própria, não decidida.
