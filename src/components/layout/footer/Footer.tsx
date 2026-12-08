@@ -87,6 +87,7 @@ const useStyles = makeStyles(theme => ({
 const Footer: React.FC = () => {
   const classes = useStyles();
   const restaurant = useSelector(state => state.restaurant);
+  const branding = useSelector(state => state.branding);
   const movement = useSelector(state => state.boardMovement);
 
   return (
@@ -95,7 +96,7 @@ const Footer: React.FC = () => {
         <div className={classes.grid}>
           <div>
             <Typography className={classes.restaurantName} variant="h5" color="inherit">
-              {restaurant?.name}
+              {branding?.title}
             </Typography>
             <Typography className={classes.restaurantName} variant="body2" color="inherit" gutterBottom>
               {restaurant?.working_hours}

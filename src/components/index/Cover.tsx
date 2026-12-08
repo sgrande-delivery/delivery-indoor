@@ -1,6 +1,6 @@
 import { makeStyles, Theme } from '@material-ui/core';
 import React from 'react';
-import { Restaurant } from 'src/types/restaurant';
+import { Branding } from 'src/branding/branding';
 
 interface MakeStylesProps {
   coverUrl: string;
@@ -36,13 +36,13 @@ const useStyles = makeStyles<Theme, MakeStylesProps>(theme => ({
 }));
 
 type CoverProps = {
-  restaurant: Restaurant;
+  branding: Branding;
 };
 
-const Cover: React.FC<CoverProps> = ({ restaurant }) => {
+const Cover: React.FC<CoverProps> = ({ branding }) => {
   const classes = useStyles({
-    coverUrl: restaurant ? restaurant.cover.imageUrl : '',
-    mobileCoverUrl: restaurant && restaurant.mobile_cover ? restaurant.mobile_cover.imageUrl : '',
+    coverUrl: branding.coverDesktopUrl ?? '',
+    mobileCoverUrl: branding.coverMobileUrl ?? '',
   });
 
   return (

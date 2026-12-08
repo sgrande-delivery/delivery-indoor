@@ -61,7 +61,7 @@ const useStyles = makeStyles(theme => ({
 }));
 
 export default function CheckoutHeader() {
-  const restaurant = useSelector(state => state.restaurant);
+  const branding = useSelector(state => state.branding);
   const cart = useSelector(state => state.cart);
   const classes = useStyles({ cartItems: cart.products.length > 0 });
 
@@ -70,9 +70,9 @@ export default function CheckoutHeader() {
       <header className={classes.header}>
         <div className={classes.container}>
           <div className={classes.logoContent}>
-            {restaurant && (
+            {branding && (
               <LinkNext href="/" style={{ lineHeight: 0 }}>
-                <img className={classes.img} src={restaurant.image.imageUrl} alt={restaurant.name} />
+                <img className={classes.img} src={branding.logoUrl ?? undefined} alt={branding.title ?? ''} />
               </LinkNext>
             )}
           </div>

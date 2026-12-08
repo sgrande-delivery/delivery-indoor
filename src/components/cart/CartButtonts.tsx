@@ -37,6 +37,7 @@ const CartButtons: FC<CartButtonsProps> = () => {
   const classes = styles();
   const { handleCartVisibility } = useApp();
   const restaurant = useSelector(state => state.restaurant);
+  const branding = useSelector(state => state.branding);
   const movement = useSelector(state => state.boardMovement);
   const { setShowCustomerDialog, handleSubmit, saving, setError } = useCart();
 
@@ -51,7 +52,7 @@ const CartButtons: FC<CartButtonsProps> = () => {
     }
 
     if (!restaurant?.is_kitchen_open) {
-      setError(`${restaurant?.name} está fechado`);
+      setError(`${branding?.title ?? ''} está fechado`);
       return;
     }
 

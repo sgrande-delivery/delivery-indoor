@@ -48,18 +48,21 @@ const useStyles = makeStyles({
 
 const Index: React.FC = () => {
   const restaurant = useSelector(state => state.restaurant);
+  const branding = useSelector(state => state.branding);
   const classes = useStyles({
     restaurantIsOpen: restaurant ? restaurant.is_open : false,
   });
 
-  if (!restaurant) return <Fragment />;
+  if (!restaurant || !branding) {
+    return <Fragment />;
+  }
 
   return (
     <>
       <div className={classes.container}>
-        <Cover restaurant={restaurant} />
+        <Cover branding={branding} />
         <div className={classes.main}>
-          <Info restaurant={restaurant} />
+          <Info restaurant={restaurant} branding={branding} />
           <Categories />
           <Offers />
           <Promotions />

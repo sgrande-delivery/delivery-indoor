@@ -216,4 +216,44 @@ Este repo não tem suíte automatizada. A verificação é manual e reprodutíve
 
 ## Branch
 
-`task/115-branding-screens`, base: `task/114-branding-app-fetch-theme` (a 114 ainda não mergeou).
+`task/115-branding-screens`, cortada de `task/114-branding-app-fetch-theme` (`808833e`, ainda não mergeada) em 2026-12-08.
+
+## Implementação
+
+**Concluída em:** 2026-12-08 (código e verificações estáticas; critérios que dependem de navegador seguem desmarcados)
+
+### Camadas tocadas
+
+- Componentes: `src/components/index/{Index,Cover,Info}.tsx`, `src/components/layout/header/{Header,CheckoutHeader}.js`, `src/components/layout/footer/Footer.tsx`, `src/components/cart/{CartClosedRestaurant,CartButtonts}.tsx`.
+- Nada em `pages/`, `src/branding/`, `src/services/`, Redux ou tipos.
+
+### Contratos consumidos
+
+- `state.branding: Branding | null` da 01 (`src/branding/branding.ts`): `coverDesktopUrl`, `coverMobileUrl`, `logoUrl`, `logoThumbUrl`, `title`, `description`. Nenhuma chamada nova à API.
+
+### Variáveis de ambiente novas
+
+- Nenhuma.
+
+### Decisões que tomei por conta própria
+
+- `Header.js`: o guarda `restaurant.id` virou `branding`; o `|| {}` do seletor de `restaurant` ficou, porque `is_open` ainda o usa.
+- `CartClosedRestaurant` e `CheckoutHeader` deixaram de ler `restaurant` (não sobrava uso); `Footer` e `CartButtonts` leem os dois.
+- Prettier recolocou o `<img>` do `Info` numa linha só; sem mudança de classes ou caixas (RN-12).
+
+### Como testar
+
+Roteiro da seção "Testes" desta task (cenários 1 a 9), que depende de navegador.
+
+### O que NÃO foi verificado
+
+- Todo o roteiro de navegador (cenários a–d, caixas, prints de antes e depois, "Carregando..."). Não rodei `next dev`.
+- Verificado: `tsc` limpo; `eslint` 0 erros e os 2 avisos da baseline; `next build` passa sem e com `NEXT_PUBLIC_APP_ID`, com `NEXT_PUBLIC_API` local; `grep` da RN-04 em `src/` vazio fora de `src/branding/`; `grep` de nome/descrição só devolve `PlayStoreBox.tsx:37`; `git diff` em `pages/` vazio.
+
+### Correções aplicadas em review
+
+- `src/components/index/Index.tsx:56`: o `if (!restaurant || !branding) return <Fragment />;` ganhou chaves. A linha já existia sem elas, mas foi reescrita por esta task, e `if` sem `{}` é regra do `CLAUDE.md`.
+
+## Follow-ups identificados em review
+
+- **O estado "sem logo" existe, e o tipo do restaurante diz que não.** `src/types/restaurant.ts` declara `image: Image` e `cover: Image`, mas na `delivery-api` as colunas `restaurants.image_id` e `cover_id` são `nullable`, e a do logo tem `onDelete('set null')` (`2019_12_10_115313_alter_table_resturants_add_image.php:17-18`, `2020_04_04_114414_alter_table_restaurant_add_cover.php:17`). Antes da #115, uma loja sem logo derrubava o render do `Header` e do `Info` com `TypeError`, e uma loja sem capa derrubava o `Cover`. Agora o resolvedor da #114 devolve `null` e nada quebra. Mas, sem logo no app e na loja, o `<img>` fica sem `src`, e o Chromium (medido em 2026-12-08, com página avulsa) ignora a largura e a altura do CSS e mostra o `alt` como texto inline, numa caixa de 104 × 18 em vez da de 120 × 120 ou 70 × 70. A capa sem URL não faz requisição e mantém os 300 de altura. Falta corrigir o tipo e decidir com o design o estado "nenhum logo", que a #115 deixou fora de escopo. Severidade baixa: antes, esse caso era tela quebrada.

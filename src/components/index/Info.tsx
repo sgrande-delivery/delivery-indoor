@@ -2,6 +2,7 @@ import { makeStyles, Typography } from '@material-ui/core';
 import { Schedule } from '@material-ui/icons';
 import React from 'react';
 import { Restaurant } from 'src/types/restaurant';
+import { Branding } from 'src/branding/branding';
 import StatusIcon from '@material-ui/icons/FiberManualRecord';
 
 interface UseStyleProps {
@@ -100,27 +101,24 @@ const useStyles = makeStyles(theme => ({
 
 type InfoProps = {
   restaurant: Restaurant;
+  branding: Branding;
 };
 
-const Info: React.FC<InfoProps> = ({ restaurant }) => {
+const Info: React.FC<InfoProps> = ({ restaurant, branding }) => {
   const classes = useStyles({ isOpen: restaurant.is_kitchen_open });
 
   return (
     <div className={classes.container}>
       <div className={classes.restaurantIdentity}>
         <div className={classes.logoContainer}>
-          <img
-            className={classes.logo}
-            src={restaurant.image.imageThumbUrl ? restaurant.image.imageThumbUrl : restaurant.image.imageUrl}
-            alt={restaurant.name}
-          />
+          <img className={classes.logo} src={branding.logoThumbUrl ?? undefined} alt={branding.title ?? ''} />
         </div>
         <div className={classes.detail}>
           <Typography noWrap className={`restaurant-name ${classes.description}`}>
-            {restaurant.name}
+            {branding.title}
           </Typography>
           <Typography className={classes.description} variant="body2" color="textSecondary">
-            {restaurant.description}
+            {branding.description}
           </Typography>
           <div className={classes.status}>
             <Typography variant="body1">{restaurant.is_kitchen_open ? 'aberto' : 'fechado'}</Typography>

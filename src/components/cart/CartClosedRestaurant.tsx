@@ -27,7 +27,7 @@ interface CartClosedRestaurantProps {
 
 export default function CartClosedRestaurant({ onExited }: CartClosedRestaurantProps) {
   const classes = useStyles();
-  const restaurant = useSelector(state => state.restaurant);
+  const branding = useSelector(state => state.branding);
 
   return (
     <DialogInput onExited={onExited} maxWidth="sm">
@@ -35,7 +35,7 @@ export default function CartClosedRestaurant({ onExited }: CartClosedRestaurantP
         {({ handleCloseDialog }) => (
           <div className={classes.container}>
             <Typography variant="h6" className={classes.message}>
-              {restaurant?.name} está fechado
+              {branding?.title} está fechado
             </Typography>
             <Button variant="contained" color="primary" onClick={handleCloseDialog}>
               Entendi :(

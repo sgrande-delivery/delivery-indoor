@@ -109,6 +109,7 @@ const useStyles = makeStyles(theme => ({
 export default function Header() {
   const { handleCartVisibility } = useApp();
   const restaurant = useSelector(state => state.restaurant) || {};
+  const branding = useSelector(state => state.branding);
   const cart = useSelector(state => state.cart);
   const classes = useStyles({
     cartItems: cart.products.length > 0,
@@ -125,12 +126,12 @@ export default function Header() {
       <header className={classes.header}>
         <div className={classes.container}>
           <div className={classes.logo}>
-            {restaurant.id ? (
+            {branding ? (
               <Link
                 href={{ pathname: '/', query: movement ? { session: movement.id } : undefined }}
                 className={classes.linkHome}
               >
-                <img className={classes.img} src={restaurant.image.imageUrl} alt={restaurant.name} />
+                <img className={classes.img} src={branding.logoUrl ?? undefined} alt={branding.title ?? ''} />
               </Link>
             ) : (
               <span>Carregando...</span>
