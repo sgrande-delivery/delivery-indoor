@@ -6,6 +6,8 @@ import { moneyFormat } from 'src/helpers/numberFormat';
 import { Product } from 'src/types/product';
 import { GetStaticProps } from 'next';
 import { Restaurant } from 'src/types/restaurant';
+import { Branding, createBranding } from 'src/branding/branding';
+import { fetchApp } from 'src/services/app';
 import { Paginated } from 'src/types/paginated';
 import { PER_PAGE_PAGINATION_VALUE } from 'src/constants/constants';
 import PaginationProvider from 'src/providers/PaginationProvider';
@@ -13,11 +15,11 @@ import PaginationProvider from 'src/providers/PaginationProvider';
 type OffersPageProps = {
   products: Product[];
   lastPage: number;
-  restaurant: Restaurant;
+  branding: Branding;
 };
 
-const OffersPage: React.FC<OffersPageProps> = ({ products, lastPage, restaurant }) => {
-  const title = `Ofertas em ${restaurant.name} - ${restaurant.description}`;
+const OffersPage: React.FC<OffersPageProps> = ({ products, lastPage, branding }) => {
+  const title = `Ofertas em ${branding.title ?? ''} - ${branding.description ?? ''}`;
 
   return (
     <>
@@ -46,9 +48,9 @@ export const getStaticProps: GetStaticProps<OffersPageProps> = async () => {
     params: { environment: 'board', page: 1, rows: PER_PAGE_PAGINATION_VALUE },
   });
 
-  const restaurantResponse = await api.get('/restaurants');
+  const [restaurantResponse, app] = await Promise.all([api.get<Restaurant>('/restaurants'), fetchApp(api)]);
 
-  const restaurant = restaurantResponse.data;
+  const branding = createBranding(app, restaurantResponse.data);
 
   const products = response.data.items.map(product => {
     product.formattedPrice = moneyFormat(product.price);
@@ -60,7 +62,7 @@ export const getStaticProps: GetStaticProps<OffersPageProps> = async () => {
     props: {
       products,
       lastPage: response.data.last_page,
-      restaurant,
+      branding,
     },
     revalidate: 300,
   };

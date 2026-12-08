@@ -12,6 +12,8 @@ import { useRouter } from 'next/router';
 import CategoryProducts from 'src/components/category/CategoryProducts';
 import PaginationProvider from 'src/providers/PaginationProvider';
 import { PER_PAGE_PAGINATION_VALUE } from 'src/constants/constants';
+import { Branding, createBranding } from 'src/branding/branding';
+import { fetchApp } from 'src/services/app';
 
 const useStyles = makeStyles({
   container: {
@@ -26,10 +28,11 @@ type CategoryPageProps = {
   category?: CategoryType;
   products?: Product[];
   lastPage?: number;
+  branding?: Branding;
   error?: string;
 };
 
-const CategoryPage: NextPage<CategoryPageProps> = ({ category, products, lastPage, error }) => {
+const CategoryPage: NextPage<CategoryPageProps> = ({ category, products, lastPage, branding, error }) => {
   const classes = useStyles();
   const router = useRouter();
 
@@ -37,9 +40,7 @@ const CategoryPage: NextPage<CategoryPageProps> = ({ category, products, lastPag
     return <InitialLoading />;
   }
 
-  const title = category
-    ? `${category.name} em ${category.restaurant.name} - ${category.restaurant.description}`
-    : 'Menu';
+  const title = category ? `${category.name} em ${branding?.title ?? ''} - ${branding?.description ?? ''}` : 'Menu';
 
   return (
     <>
@@ -59,9 +60,9 @@ const CategoryPage: NextPage<CategoryPageProps> = ({ category, products, lastPag
               <meta name="description" content={category.description} />
               <meta name="keywords" content={category.keywords} />
               <meta property="og:locale" content="pt_BR" />
-              <meta property="og:url" content={`${category.restaurant.url}/menu/${category.url}`} />
+              {branding?.siteUrl && <meta property="og:url" content={`${branding.siteUrl}/menu/${category.url}`} />}
               <meta property="og:title" content={category.name} />
-              <meta property="og:site_name" content={category.restaurant.name} />
+              <meta property="og:site_name" content={branding?.title ?? ''} />
               <meta property="og:description" content={category.description} />
               <meta property="og:image" content={category.image.imageUrl} />
             </Head>
@@ -91,12 +92,13 @@ export const getServerSideProps: GetServerSideProps<CategoryPageProps> = async (
   });
 
   try {
-    const response = await axiosInstance.get<
-      CategoryWithPaginatedProducts,
-      AxiosResponse<CategoryWithPaginatedProducts>
-    >(`/categories/${params?.url}`, {
-      params: { environment: 'board', page: 1, rows: PER_PAGE_PAGINATION_VALUE },
-    });
+    const [response, app] = await Promise.all([
+      axiosInstance.get<CategoryWithPaginatedProducts, AxiosResponse<CategoryWithPaginatedProducts>>(
+        `/categories/${params?.url}`,
+        { params: { environment: 'board', page: 1, rows: PER_PAGE_PAGINATION_VALUE } }
+      ),
+      fetchApp(axiosInstance),
+    ]);
 
     const { products: paginatedProducts, ...category } = response.data;
 
@@ -111,6 +113,7 @@ export const getServerSideProps: GetServerSideProps<CategoryPageProps> = async (
         category,
         products,
         lastPage: paginatedProducts.last_page,
+        branding: createBranding(app, category.restaurant),
       },
     };
   } catch (err) {

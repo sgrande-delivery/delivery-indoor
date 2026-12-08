@@ -256,4 +256,84 @@ E o `view-source:` da home, com e sem `?session`, no navegador.
 
 ## Branch
 
-`task/116-branding-server-metadata`, base: `task/114-branding-app-fetch-theme` (a 114 ainda não mergeou).
+`task/116-branding-server-metadata`, cortada de `task/114-branding-app-fetch-theme` (`808833e`, ainda não mergeada) em 2026-12-08.
+
+## Implementação
+
+**Concluída em:** 2026-12-08 (critérios que dependem de navegador, de produção ou do banco ficam sem marca)
+
+### Camadas tocadas
+
+- `pages/_document.tsx`, `pages/index.tsx`, `pages/menu/index.tsx`, `pages/offers.tsx`, `pages/menu/[url].tsx`: `fetchApp` em `Promise.all` com a leitura que já existia, cada um com a própria instância, e `createBranding`.
+- `src/types/category.ts`: `CategoryRestaurant = Pick<Restaurant, 'id' | 'name' | 'description' | 'url'>`, usado em `Category.restaurant`.
+- Nada em `src/components/`, nada de `@mui/*`, `'use client'` ou `sx`.
+
+### Contratos consumidos
+
+- `GET /apps/{id}` via `fetchApp` (01), confirmado no app de mesa de teste: `title`, `description`, `primary_color`, `logo_url`, `full_subdomain` (`mesa-qa-112.sgrande.delivery`).
+- `category.restaurant` do `/categories/{url}`, só `id,name,description,url`.
+
+### Variáveis de ambiente novas
+
+- Nenhuma (`NEXT_PUBLIC_APP_ID` é da 01).
+
+### Decisões que tomei por conta própria
+
+- `_document`: `api.get<Restaurant & { manifest?: unknown }>`, porque o tipado `Restaurant` não tem `manifest` e o `themeColor`/`manifest` do retorno liam de um `any`. Mantive o `manifest: response.data.manifest` como está.
+- Categoria: a marca vai em props `branding` (opcional, como `category`), calculada com `createBranding(app, category.restaurant)` depois do `{ products, ...category }`; o `og:url` usa `branding?.siteUrl` e só sai com ele.
+- Home continua levando `restaurant` (por causa de `keywords`) e `branding`; cardápio e ofertas trocam `restaurant` por `branding`.
+
+### Como testar
+
+1. Build com `NEXT_PUBLIC_API=http://127.0.0.1:8095/api/client/` e `NEXT_PUBLIC_APP_ID=0193f0a1-1120-7000-8000-000000000112`, `next start -p 3466`.
+2. `curl` de `/`, `/menu`, `/offers`, `/menu/pasteis`, `/board`, `/cart` e `/manifest.json` (laço da seção Testes).
+
+### Resultados
+
+- `tsc` sem erros; `eslint` 0 erros e os 2 avisos da baseline.
+- `next build` com a API local: sem `NEXT_PUBLIC_APP_ID` (8 `console.warn`, `<title>` e `theme-color` da loja), com o app de outra loja (8 `console.error` com `status 404`, build concluído, tags da loja) e com o app de mesa (`<title>Mesa QA 112`, `theme-color #1565c0`). `grep -r "api.sgrande.delivery" .next/static` vazio.
+- `next start` com o app de mesa, todas as páginas 200: home com `<title>`, `description`, `og:title`, `og:site_name`, `og:description`, `og:image` (logo do app), `og:url=https://mesa-qa-112.sgrande.delivery`, `theme-color`; cardápio "Mesa QA 112 - Cardápio - App de mesa de teste da #112"; ofertas "Ofertas em Mesa QA 112 - ..."; categoria `pasteis` com título do app, `og:site_name` do app, `og:url=.../menu/pasteis`, e `og:title`/`description`/`og:image` da categoria; `/board` e `/cart` com `theme-color #1565c0`; manifest com nome, descrição, ícone, `theme_color` e `background_color` do app.
+- `grep` da RN-04 em `pages/` e o de nome/descrição: vazios. `grep -rn "services/api" pages` e `grep -n restaurants 'pages/menu/[url].tsx'`: vazios.
+
+### Medida do `public/manifest.json` (RN-05)
+
+- **Local, `next start`:** com o arquivo apagado, `GET /board` (página estática, HTML do build) **não** o recriou; `GET /menu` (`getServerSideProps`) o recriou na hora. Ou seja, o `_document` regrava o arquivo em toda renderização de servidor, e em página estática só no build. O arquivo é ignorado pelo git (`.gitignore:4`); o `git status` não mostrou alteração nele.
+- **Para a Vercel:** o código implica a hipótese da task (sistema de arquivos só leitura em runtime, `fs.writeFile` com erro só no `console.log`, arquivo servido = o do build). **Ficou aberto:** a medida em produção (`curl` do manifest num projeto, logs de runtime `EROFS`) e o registro no `plan.md` dependem de acesso à Vercel e não foram feitos aqui.
+
+### O que NÃO foi verificado
+
+- Navegador, `view-source:`, cenário (b) `logo_url` nulo (exige `UPDATE` no banco), cenário (c) `diff` contra `1809977`, e a medida em produção acima.
+- Critérios de aceitação não marcados por isso.
+
+### Verificado em review (2026-12-08)
+
+- **Cenário (c), `diff` contra `1809977`:** o laço da seção Testes no `next start` desta branch sem `NEXT_PUBLIC_APP_ID` contra o `next dev` da `origin/master` (`qa-112-master-baseline`, porta 3464), as duas na API local. A diferença é só a da decisão pendente 1: o `og:url` some da home (com e sem `?session`) e da categoria, e o `og:title` da home passa de `SGrande Delivery Test` (`restaurant.title`) a `SGrande Delivery` (`restaurant.name`).
+- **Falha do `/apps` em runtime**, com um proxy local entre o app e a API (build com o app de mesa, falha injetada depois): `500`, `200` com HTML, `200` com JSON de tipos errados e conexão derrubada. Todas as páginas e o manifest respondem 200. As de servidor (`/menu`, `/menu/pasteis`) saem com a marca da loja e o `console.error` com o status. A regeneração ISR da home com o `/apps` em `500` também responde 200 e grava a marca da loja.
+- **`/restaurants` em `500`:** `/menu` e `/menu/pasteis` respondem 500 (pelo `_document`), e `/`, `/offers`, `/board` e `/cart` respondem 200 do cache. É o comportamento de antes (Fora de escopo): o `Promise.all` só rejeita pelo `/restaurants`.
+- **`/apps` sem resposta** (o proxy segura a conexão): ver o follow-up do timeout.
+- **Medida local do manifest, complemento:** além do `getServerSideProps`, a **regeneração ISR** da home (60 s) e de ofertas (300 s) também roda o `_document` e regrava o arquivo. E o `next start` serve o `public/manifest.json` lido do disco na hora: apagado, ele responde 404, e regravado, responde 200 com o conteúdo novo.
+
+### Medida do `public/manifest.json` em produção (RN-05, 2026-12-08)
+
+Medido só com leitura pública, em `topezeira-board`, `domrafa-board`, `toplanches-mesas` e `ohamburgues-indoor` (`<projeto>.vercel.app`):
+
+- `GET /manifest.json` responde com `x-matched-path: /manifest.json`, `cache-control: public, max-age=0, must-revalidate`, ETag fixo entre requisições e `x-vercel-cache: HIT` a partir da segunda. É servido como **arquivo estático do deploy**, não pela função.
+- O `Last-Modified` é o horário da primeira busca do CDN, não o do arquivo: o `/images/favicon.png`, que o `_document` nunca grava, sai com o mesmo comportamento.
+- O conteúdo bate com o restaurante de cada loja (`name`, `theme_color` = `primary_color`).
+
+Conclusão: em produção o manifest é o que o `_document` gravou em `public/` **durante o `next build`** (as páginas estáticas renderizam o `_document` no build, antes de a Vercel coletar `public/`). A gravação em runtime, que localmente acontece em toda renderização de servidor (`/menu`, `/menu/[url]`), não chega ao arquivo servido. **Uma troca de marca no app só chega ao manifest no próximo deploy** — é a exceção que a RN-05 já previa. Afeta nome, ícone e cores do PWA instalado, não a tela nem o `<head>`, que são renderizados a cada requisição/ISR.
+
+Registrado também em "Aprendizados" do `plan.md` (na branch da #114, que concentra as atualizações do plan da `master`).
+
+### Correções aplicadas em review
+
+- Nenhuma no código.
+
+## Follow-ups identificados em review
+
+- **(média) `fetchApp` sem timeout: um `/apps` que não responde derruba o build e trava as páginas de servidor.** O `fetchApp` nunca rejeita, mas também não tem prazo, e o axios não tem timeout por padrão. Medido com um proxy que segura só o `/apps/`: o `next build` falha depois de 3 tentativas de 60 s (`Static page generation for /cart is still timing out after 3 attempts`), e `/menu` e `/menu/pasteis` não respondem em 15 s. Na Vercel, isso vira timeout da função. Sem a leitura do app, esse caminho não existia, e a RN-02 cobre falha de rede. O ajuste é no `src/services/app.ts` da #114, um `timeout` no `instance.get`, e o valor também afeta a espera do `InitialLoading` no navegador (RN-09). Vale decidir antes do merge da #114 na `master`. Só afeta projeto com `NEXT_PUBLIC_APP_ID`.
+- **(média) A medida do manifest em produção (mudança 6) não foi feita.** O critério continua aberto, e o registro no `plan.md` também. Na Vercel, o `public/` vai para a CDN no build, e o código indica "gravado só no build", mas a task pede a evidência (`curl` do manifest, logs de runtime com `EROFS`).
+- **(baixa) O manifest em disco agora muda de conteúdo entre renderizações.** No `next start`, uma renderização de servidor ou uma regeneração ISR com o `/apps` falhando grava a marca da loja, e ela fica até a próxima renderização bem-sucedida. Duas gravações simultâneas com conteúdos de tamanhos diferentes (o `fs.writeFile` trunca e escreve sem trava) podem deixar um JSON inválido. Antes da #116, o conteúdo era sempre o mesmo. Entra no follow-up de trocar o manifest gravado em disco (Fora de escopo).
+- **(baixa) `manifest: response.data.manifest` no `_document` é prop morta.** A `/restaurants` não manda o campo (conferido na API local), o `DocumentProps` não o declara e o `render` não o lê. Ele só existe para justificar o `Restaurant & { manifest?: unknown }`. A task mandou mantê-lo, então fica para uma limpeza.
+- **(baixa) O ícone do manifest declara `type: 'image/png'` para qualquer logo.** O `logo_url` do app de teste é `.jpg`. A herança é de antes, mas o app traz logo de outra origem.
+- **(baixa) Herdado, fora do diff:** `/categories` sem `environment=board` no `getServerSideProps` do cardápio (`pages/menu/index.tsx:56`, já registrado em Fora de escopo); `if (error)` sem chaves (`:19`) e `(err as any)` (`:71`) no mesmo arquivo.
