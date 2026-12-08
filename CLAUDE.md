@@ -54,7 +54,8 @@ Ela **não é branch de integração** e não substitui nenhuma das duas acima: 
 
 ```
 QR code → /?session=<board_movement_uuid>
-   ├── GET /restaurants                      tema, cores, is_open, is_kitchen_open
+   ├── GET /apps/{NEXT_PUBLIC_APP_ID}        marca do app: título, cores, logo e capas
+   ├── GET /restaurants                      estado da loja (is_open, is_kitchen_open) e fallback da marca
    ├── GET /boardMovements/{id}              a mesa
    ├── socket /board, subscribe_channel      tempo real da conta
    ├── /menu, /offers                        cardápio (composição do pedido)
@@ -109,6 +110,8 @@ Sem isso, `getStaticProps` e `_document` recebem 404 da API e o export falha nas
 **`next build` e `next start` carregam `.env.production`** — testar em modo de produção sem injetar as vars sobe o app apontando para a produção de verdade. Confirme com `grep -r "api.sgrande.delivery" .next/static` antes de abrir o navegador.
 
 Para exercitar a mesa localmente é preciso uma movimentação aberta: `/?session=<uuid>`.
+
+**`NEXT_PUBLIC_APP_ID` é opcional.** É o id do app de mesa, vem só do ambiente do projeto na Vercel (gravada pela API no provisionamento) e **nunca** do `.env.production`. Sem ela, nenhuma chamada a `/apps/` sai e a marca é a do restaurante. O Next a inlina no build: trocar exige rebuild (e reiniciar o `yarn dev`).
 
 **`.env.production` está versionado e o repo é público.** Toda var `NEXT_PUBLIC_*` é inlinada no bundle do browser — ela é pública por construção. Nunca coloque segredo real numa `NEXT_PUBLIC_*`, e nunca acrescente var não pública a esse arquivo.
 
