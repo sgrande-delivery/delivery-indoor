@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** 01 ([#114](https://github.com/sgrande-delivery/delivery-indoor/issues/114))
-**Status:** pendente
+**Status:** executada
 
 ## Objetivo
 
@@ -179,27 +179,27 @@ Este repo não tem suíte automatizada. A verificação é manual e reprodutíve
 
 ## Critérios de aceitação
 
-- [ ] Com o app de mesa de teste, em `/?session=<uuid>` e em `/` sem sessão: a capa de desktop é a `cover_desktop_url`, a de celular é a `cover_mobile_url`, e o logo do bloco, o nome e a descrição são `logo_url`, `title` e `description`.
-- [ ] O logo do cabeçalho (≥ 960) é o `logo_url`, com `alt` igual ao `title`. O rodapé mostra o `title` em `/`, `/menu`, `/offers`, `/cart`, `/board?session=<uuid>` e `/board` sem sessão.
-- [ ] Com a cozinha fechada, o envio do pedido mostra "`<title do app>` está fechado".
-- [ ] Com `logo_url` nulo, o cabeçalho e o bloco da home mostram o logo da loja (a miniatura, no bloco), e todo o resto continua do app.
-- [ ] Sem `NEXT_PUBLIC_APP_ID`, as telas são idênticas às de hoje, com prints de antes e depois.
-- [ ] Com o id de um app de outra loja, as telas mostram a marca da loja, sem tela de erro.
-- [ ] Aberto/fechado, tempo de mesa, horário e redes sociais continuam vindo do restaurante.
-- [ ] As caixas do logo e da capa medem o mesmo que antes, com uma imagem de proporção diferente.
-- [ ] Nenhum componente chama `createBranding` nem `fetchApp`, nem escolhe entre o app e o restaurante.
-- [ ] A metade `src/` do `grep` da RN-04 sai **vazia**:
+- [x] Com o app de mesa de teste, em `/?session=<uuid>` e em `/` sem sessão: a capa de desktop é a `cover_desktop_url`, a de celular é a `cover_mobile_url`, e o logo do bloco, o nome e a descrição são `logo_url`, `title` e `description`.
+- [x] O logo do cabeçalho (≥ 960) é o `logo_url`, com `alt` igual ao `title`. O rodapé mostra o `title` em `/`, `/menu`, `/offers`, `/cart`, `/board?session=<uuid>` e `/board` sem sessão.
+- [x] Com a cozinha fechada, o envio do pedido mostra "`<title do app>` está fechado".
+- [x] Com `logo_url` nulo, o cabeçalho e o bloco da home mostram o logo da loja (a miniatura, no bloco), e todo o resto continua do app.
+- [x] Sem `NEXT_PUBLIC_APP_ID`, as telas são idênticas às de hoje, com prints de antes e depois.
+- [x] Com o id de um app de outra loja, as telas mostram a marca da loja, sem tela de erro.
+- [x] Aberto/fechado, tempo de mesa, horário e redes sociais continuam vindo do restaurante.
+- [x] As caixas do logo e da capa medem o mesmo que antes, com uma imagem de proporção diferente.
+- [x] Nenhum componente chama `createBranding` nem `fetchApp`, nem escolhe entre o app e o restaurante.
+- [x] A metade `src/` do `grep` da RN-04 sai **vazia**:
 
   ```bash
   grep -rnE '\.(primary_color|secondary_color|mobile_cover)\b|(restaurant|response\.data)\??\.(image|cover)\b' src | grep -v '^src/branding/'
   ```
 
   O mesmo comando com `src pages` (o da spec) devolve, nesta branch, só as 5 linhas que são da 03: `pages/index.tsx:24` e `pages/_document.tsx:156,164,165,178`.
-- [ ] Nome e descrição: `grep -rnE '(restaurant|response\.data)\??\.(name|description|title|url)\b' src | grep -v '^src/branding/'` devolve só `src/components/index/PlayStoreBox.tsx:37`, que está fora do escopo e não é importado por ninguém.
-- [ ] Nada alterado em `pages/`.
-- [ ] Nada de `@mui/*`, `'use client'`, `sx` ou import da `feat/indoor-v2` no diff.
-- [ ] `npx tsc --noEmit` sem erros.
-- [ ] `npx next build` concluindo com as vars de restaurante injetadas.
+- [x] Nome e descrição: `grep -rnE '(restaurant|response\.data)\??\.(name|description|title|url)\b' src | grep -v '^src/branding/'` devolve só `src/components/index/PlayStoreBox.tsx:37`, que está fora do escopo e não é importado por ninguém.
+- [x] Nada alterado em `pages/`.
+- [x] Nada de `@mui/*`, `'use client'`, `sx` ou import da `feat/indoor-v2` no diff.
+- [x] `npx tsc --noEmit` sem erros.
+- [x] `npx next build` concluindo com as vars de restaurante injetadas.
 
 **Quem fecha o `grep` inteiro da RN-04.** Nenhuma das duas sozinha: esta fecha `src/`, e a 03 fecha `pages/`. Como as duas saem da branch da 01, o `grep` sobre `src pages` só sai vazio numa árvore com as duas. Quem mergear por último roda o comando completo na base já atualizada com a outra, como critério do próprio PR. Na ordem numérica (02, depois 03), é a 03.
 
@@ -249,6 +249,22 @@ Roteiro da seção "Testes" desta task (cenários 1 a 9), que depende de navegad
 
 - Todo o roteiro de navegador (cenários a–d, caixas, prints de antes e depois, "Carregando..."). Não rodei `next dev`.
 - Verificado: `tsc` limpo; `eslint` 0 erros e os 2 avisos da baseline; `next build` passa sem e com `NEXT_PUBLIC_APP_ID`, com `NEXT_PUBLIC_API` local; `grep` da RN-04 em `src/` vazio fora de `src/branding/`; `grep` de nome/descrição só devolve `PlayStoreBox.tsx:37`; `git diff` em `pages/` vazio.
+
+### Validação no navegador (2026-12-08)
+
+Playwright com o Chromium do sistema, `next dev` contra a API local (`127.0.0.1:8095`, restaurante 1, mesa aberta `88d619b7-…`), app de mesa de teste `0193f0a1-1120-7000-8000-000000000112` (só no banco local). A validação de ponta a ponta rodou numa **integração local** (worktree temporária com a #114 em `a3e9f96` + merge da #115 `894353b` + merge da #116 `64f4a3e`, sem conflito), comparada à `origin/master` (`1809977`).
+
+| Cenário | Resultado |
+|---|---|
+| App de mesa: `/`, `/menu`, `/offers`, `/cart`, `/board` com mesa e `/` sem mesa, em celular (390×844), tablet em pé (820×1180) e deitado (1180×820) e desktop (1366×900) | nas 24 combinações, nenhum logo, capa, nome ou descrição da loja no DOM renderizado (fora o `__NEXT_DATA__`, que é dado); logo do app no bloco e no cabeçalho (≥ 960), capa de celular do app até 820 e a de desktop acima, "Mesa QA 112" e a descrição do app; o "SGrande Delivery" que sobra é o crédito da plataforma no rodapé e o `InitialLoading`, os dois fora do escopo |
+| Cozinha fechada (resposta de `/restaurants` com `is_kitchen_open: false`), produto no carrinho, "enviar pedido" | "Mesa QA 112 está fechado"; o envio para antes do `handleSubmit` |
+| `logo_url` nulo | cabeçalho e bloco da home com o logo da loja (a miniatura é nula no dado local e cai na imagem cheia); capa, nome e descrição do app |
+| Caixas (RN-12), loja × app | capa 390×300 e 1100×300 com `background-size: cover`; logo do bloco 100×100 e 120×120 redondo; cabeçalho 70×70 `object-fit: cover` — iguais. A única diferença de posição (20 px no celular) é a descrição da loja quebrar em duas linhas e a do app caber em uma |
+| Sem `NEXT_PUBLIC_APP_ID` × `origin/master` | nenhuma requisição a `/apps/`; cores iguais nas 18 telas medidas; 14 idênticas pixel a pixel, as outras 4 diferem só em miniaturas de produto ainda carregando e nas setas do carrossel |
+| App de outra loja (404) | marca da loja inteira, sem tela de erro |
+| `grep` da RN-04 em `src/` e `pages/` (com a #116) | vazio fora de `src/branding/` |
+
+Prints em `/tmp/i112/shots/` (`v115app-*`, `v115logonull-*`, `int-app-*`, `intnv-*`, `int-404-*`, `int-kitchen-closed-phone.png`).
 
 ### Correções aplicadas em review
 
