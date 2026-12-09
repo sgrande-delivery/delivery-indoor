@@ -113,7 +113,7 @@ Os pontos 2 a 8 passam a ler `state.branding`, e cada um mantém do restaurante 
 | # | Task | Branch | Issue | Arquivo | Depende de | Status |
 |---|------|--------|-------|---------|------------|--------|
 | 01 | Leitura do app, marca resolvida campo a campo e tema com as cores do app | `master` | [#114](https://github.com/sgrande-delivery/delivery-indoor/issues/114) | [114-branding-app-fetch-theme.md](./tasks/114-branding-app-fetch-theme.md) | — | shipped |
-| 02 | Logo, nome, descrição e capas do app nas telas | `master` | [#115](https://github.com/sgrande-delivery/delivery-indoor/issues/115) | [115-branding-screens.md](./tasks/115-branding-screens.md) | 01 | executada |
+| 02 | Logo, nome, descrição e capas do app nas telas | `master` | [#115](https://github.com/sgrande-delivery/delivery-indoor/issues/115) | [115-branding-screens.md](./tasks/115-branding-screens.md) | 01 | shipped |
 | 03 | Marca do app no que o servidor renderiza: título, `og:*`, `theme-color` e manifest | `master` | [#116](https://github.com/sgrande-delivery/delivery-indoor/issues/116) | [116-branding-server-metadata.md](./tasks/116-branding-server-metadata.md) | 01 | shipped |
 | 04 | Marca do app na redesign: cores, barra do tablet, conta e carrinho | `feat/indoor-v2` | [#117](https://github.com/sgrande-delivery/delivery-indoor/issues/117) | `117-v2-app-branding.md`, na `feat/indoor-v2` | — | executada |
 
