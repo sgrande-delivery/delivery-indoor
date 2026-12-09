@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** (nenhuma)
-**Status:** executada
+**Status:** shipped
 
 ## Objetivo
 
@@ -506,6 +506,10 @@ Prints em `/tmp/i112/shots/` (`v1app-*`, `v1nv-before-*`, `v1nv-after-*`, `v1fai
 ### Ajuste depois da review
 
 `fetchApp` não usa mais `String(error)` no `catch` (achado 1 da review): com um objeto sem `toString` ele lança ali dentro, e o `fetchApp` rejeitaria — o que, no `_document` da #116, vira 500. Agora sai a `message` do `Error`, a própria string, ou "erro sem mensagem". É a única linha que se afasta do client, e o comentário diz por quê.
+
+### Ajuste depois da review da #116: timeout de 5 s no `fetchApp`
+
+A review da #116 mediu que um `/apps` que **não responde** (a conexão fica aberta) quebra o `next build` (`Static page generation … still timing out after 3 attempts`) e trava `/menu` e `/menu/[url]` — o axios não tem timeout por padrão. O `fetchApp` passou a ter `timeout: 5000` (`APP_FETCH_TIMEOUT_MS`), nas duas stacks: sem resposta em 5 s, a leitura vira falha, sai o `console.error` ("status sem resposta, timeout of 5000ms exceeded") e a marca cai no restaurante. Isso também limita a espera do `InitialLoading` (RN-09) a 5 s além do `/restaurants`. É a segunda linha que se afasta do client, que não tem timeout; o `/restaurants` daqui também não tem, e ficou como está (fora do escopo).
 
 ### Correções aplicadas em review
 

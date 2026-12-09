@@ -112,8 +112,8 @@ Os pontos 2 a 8 passam a ler `state.branding`, e cada um mantém do restaurante 
 
 | # | Task | Branch | Issue | Arquivo | Depende de | Status |
 |---|------|--------|-------|---------|------------|--------|
-| 01 | Leitura do app, marca resolvida campo a campo e tema com as cores do app | `master` | [#114](https://github.com/sgrande-delivery/delivery-indoor/issues/114) | [114-branding-app-fetch-theme.md](./tasks/114-branding-app-fetch-theme.md) | — | executada |
-| 02 | Logo, nome, descrição e capas do app nas telas | `master` | [#115](https://github.com/sgrande-delivery/delivery-indoor/issues/115) | [115-branding-screens.md](./tasks/115-branding-screens.md) | 01 | pendente |
+| 01 | Leitura do app, marca resolvida campo a campo e tema com as cores do app | `master` | [#114](https://github.com/sgrande-delivery/delivery-indoor/issues/114) | [114-branding-app-fetch-theme.md](./tasks/114-branding-app-fetch-theme.md) | — | shipped |
+| 02 | Logo, nome, descrição e capas do app nas telas | `master` | [#115](https://github.com/sgrande-delivery/delivery-indoor/issues/115) | [115-branding-screens.md](./tasks/115-branding-screens.md) | 01 | executada |
 | 03 | Marca do app no que o servidor renderiza: título, `og:*`, `theme-color` e manifest | `master` | [#116](https://github.com/sgrande-delivery/delivery-indoor/issues/116) | [116-branding-server-metadata.md](./tasks/116-branding-server-metadata.md) | 01 | shipped |
 | 04 | Marca do app na redesign: cores, barra do tablet, conta e carrinho | `feat/indoor-v2` | [#117](https://github.com/sgrande-delivery/delivery-indoor/issues/117) | `117-v2-app-branding.md`, na `feat/indoor-v2` | — | executada |
 
@@ -154,3 +154,5 @@ Status: `a especificar` → `pendente` → `executada` → `shipped`.
 - **Medir a cor na `master`.** O Material-UI v4 não expõe variável CSS. A medida que funcionou foi contar as ocorrências de cada hex (e do `rgb` correspondente) no texto dos `<style>` do JSS, por quadro para a RN-09 (`/tmp/i112/pw/v1.cjs`).
 - **`next build` e `next dev` sempre com `NEXT_PUBLIC_API` local.** O `.env.production` aponta para a produção de verdade, e o `.env.development` copiado aponta para `localhost:80` e o restaurante 18.
 - **Pré-checagem da decisão pendente 3:** as 8 lojas manuais servem primária e secundária em hex (medido em 2026-12-08, registrado na #114). Nenhuma muda de cor com a RN-03.
+- **`fetchApp` com timeout de 5 s, nas duas stacks.** Sem ele, um `/apps` que segura a conexão quebra o `next build` por timeout da geração estática e trava o SSR (medido na review da #116 com um proxy que segura só o `/apps/`). Com ele, a carga sai com a marca do restaurante. O `/restaurants` continua sem timeout, como sempre esteve.
+- **Manifest em produção (RN-05), medido em 2026-12-08:** a Vercel serve `/manifest.json` como arquivo estático do deploy (`x-matched-path: /manifest.json`, ETag fixo, `x-vercel-cache: HIT`). O conteúdo é o que o `_document` gravou em `public/` durante o `next build`; a gravação em runtime (SSR e regeneração ISR, que localmente regravam o arquivo) não chega ao arquivo servido. Uma troca de marca no app só chega ao manifest no próximo deploy. Afeta só o PWA instalado (nome, ícone, cores), não a tela nem o `<head>`.
