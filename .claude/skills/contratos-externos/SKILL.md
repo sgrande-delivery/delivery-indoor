@@ -17,7 +17,7 @@ Base `${NEXT_PUBLIC_API}` = `.../api/client/`. Header canônico **`x-restaurant-
 
 | Rota | Observação |
 |---|---|
-| `GET /restaurants` | tema, cores, `is_open`, `is_kitchen_open`, `working_hours`, `addresses` |
+| `GET /restaurants` | fallback da marca, `is_open`, `is_kitchen_open`, `working_hours`, `addresses` |
 | `GET /categories?environment=board` | array simples de categorias |
 | `GET /categories/{url}?environment=board` | **`products` vem paginado** — objeto, não array |
 | `GET /products?environment=board&page&rows` | **paginado**; sem `environment` devolve as ofertas da entrega |
@@ -27,6 +27,25 @@ Base `${NEXT_PUBLIC_API}` = `.../api/client/`. Header canônico **`x-restaurant-
 | `GET /boardMovements/{id}/products` | `{ products, total, discount }` — ver payload abaixo |
 | `GET /boardMovements/{id}/payments` | pagamentos lançados — ver payload abaixo |
 | `POST /boardMovements/{id}/orders` | envio do pedido na `master`, validado por `OrderBaseRequest`; cai no `CreateOrderUseCase` **v1** |
+
+### O app de mesa (a marca)
+
+`GET /apps/{NEXT_PUBLIC_APP_ID}`, com `x-restaurant-id: <UUID da loja>`. Medido na `delivery-api` @ `daa9c8372` (`app/Modules/RestaurantApp/routes/client-routes.php:10`, atrás só do `RestaurantMiddleware`) e na API local em 2026-12-08. **Não é rota v1 nem v2**: é a única que existe para o app, e não há fallback entre versões.
+
+`ClientAppOutput`, 17 campos:
+
+```
+id: string                      kind: 'delivery' | 'mesa'          online: boolean
+environment: 'production' | 'test'                                version: number
+title, description, primary_color, secondary_color,
+logo_url, cover_desktop_url, cover_mobile_url, splash_url: string | null
+icon_background, splash_background: 'auto' | 'white' | 'light' | 'dark'   (nunca null; padrão 'auto')
+path: string | null             full_subdomain: string | null      ('<sub>.<apex>', sem esquema)
+```
+
+- **Erro:** app de outra loja, inexistente ou com id malformado responde 404 `{"internal_code":"app_not_found"}`. Sem o header, o middleware responde 404 `restaurant not found`.
+- **O id vem só do ambiente do projeto Vercel**, que a API grava antes do deploy. **Nunca** do `.env.production`, que é versionado e igual em todo projeto: toda loja pediria o mesmo app e receberia 404. O build inlina só o id, e a marca é lida a cada carga.
+- **Quem consome:** `fetchApp` (`src/services/app.ts`, nunca rejeita: sem a variável devolve `null` sem requisição, e na falha loga o status e devolve `null`) → `useApp` → `useBranding`, que só resolve com as duas leituras (`/restaurants` e `/apps/{id}`) fora de `pending`. Cada campo cai sozinho para o restaurante, e depois para o padrão (`createBranding(app, restaurant)`).
 
 `/pushTokens` **não existe mais** — virou `push-tokens`. As três rotas da mesa respondem 404 `internal_code: "not_found"` para movimentação inexistente ou de outra loja.
 

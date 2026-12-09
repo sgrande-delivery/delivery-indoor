@@ -7,6 +7,6 @@ Barra superior fixa do **tablet da mesa**. Substitui a navegação inferior do c
 **Regras**
 - Duas abas, só: cardápio e conta. A sacola **não** é aba no tablet — ela é coluna fixa em paisagem e painel inferior em retrato, sempre visível a partir do cardápio.
 - A barra é fixa e o conteúdo rola embaixo dela. Em paisagem são **duas colunas com rolagem independente**: a página inteira nunca rola.
-- A marca é a do restaurante (`app.logo`), nunca a da plataforma.
+- A marca é a do app de mesa (`logo_url` e `title`), com fallback para o logo e o nome da loja, nunca a da plataforma.
 - O chip da mesa é informativo e não clicável: trocar de mesa é ler outro QR.
 - No celular esta barra não existe: o shell usa `BottomNav` com Cardápio, Busca, Sacola e Conta.

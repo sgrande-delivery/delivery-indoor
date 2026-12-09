@@ -54,7 +54,8 @@ Ela **não é branch de integração** e não substitui nenhuma das duas acima: 
 
 ```
 QR code → /?session=<board_movement_uuid>
-   ├── GET /restaurants                      tema, cores, is_open, is_kitchen_open
+   ├── GET /restaurants                      is_open, is_kitchen_open; a marca quando o app não tem
+   ├── GET /apps/{NEXT_PUBLIC_APP_ID}        a marca: cores, logo e nome (sem a variável, não sai)
    ├── GET /boardMovements/{id}              a mesa
    ├── socket /board, subscribe_channel      tempo real da conta
    ├── /menu, /offers                        cardápio (composição do pedido)
