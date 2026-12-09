@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** 01 ([#114](https://github.com/sgrande-delivery/delivery-indoor/issues/114))
-**Status:** executada
+**Status:** shipped
 
 ## Objetivo
 
