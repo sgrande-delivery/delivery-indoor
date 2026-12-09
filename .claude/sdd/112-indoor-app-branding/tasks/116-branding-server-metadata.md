@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** 01 ([#114](https://github.com/sgrande-delivery/delivery-indoor/issues/114))
-**Status:** pendente
+**Status:** executada
 
 ## Objetivo
 
@@ -216,28 +216,28 @@ E o `view-source:` da home, com e sem `?session`, no navegador.
 
 ## Critérios de aceitação
 
-- [ ] Com o app de mesa de teste, o HTML servido da home traz `<title>`, `description`, `og:title`, `og:site_name`, `og:description`, `og:image`, `og:url` (`https://<full_subdomain>`) e `theme-color` do app. O cardápio, ofertas e a categoria trazem o título e a descrição do app, e `/board` e `/cart` trazem o `theme-color` do app.
-- [ ] O manifest servido traz o `name`, o `short_name`, a `description`, o ícone, o `theme_color` e o `background_color` do app.
-- [ ] Na categoria, `og:title`, `og:description`, `og:image` e `keywords` continuam os da categoria, e o `og:url` é `https://<full_subdomain>/menu/<url>`.
-- [ ] O `og:url` nunca é montado com `restaurant.url`. Sem `full_subdomain`, ou sem a variável, a tag não sai.
-- [ ] Com `logo_url` nulo, o `og:image` e o ícone do manifest são o logo da loja, e o resto continua do app.
-- [ ] Sem `NEXT_PUBLIC_APP_ID`, o HTML é igual ao de hoje, menos o `og:url` (ausente) e o `og:title` da home (`restaurant.name`). Nenhuma requisição a `/apps/` sai.
-- [ ] Com o id de um app de outra loja, toda página responde 200 com a marca da loja, e o log do servidor tem o `console.error` com `404`.
-- [ ] O `_document`, a home, o cardápio, ofertas e a categoria leem o app por `Promise.all` com a leitura que já faziam, cada um com a própria instância. `grep -rn "services/api" pages` não encontra nada.
-- [ ] A categoria usa o `category.restaurant` do payload: `grep -n "restaurants" 'pages/menu/[url].tsx'` não encontra nada, e `Category.restaurant` é `Pick<Restaurant, 'id' | 'name' | 'description' | 'url'>`.
-- [ ] A metade `pages/` do `grep` da RN-04 sai **vazia**:
+- [x] Com o app de mesa de teste, o HTML servido da home traz `<title>`, `description`, `og:title`, `og:site_name`, `og:description`, `og:image`, `og:url` (`https://<full_subdomain>`) e `theme-color` do app. O cardápio, ofertas e a categoria trazem o título e a descrição do app, e `/board` e `/cart` trazem o `theme-color` do app.
+- [x] O manifest servido traz o `name`, o `short_name`, a `description`, o ícone, o `theme_color` e o `background_color` do app.
+- [x] Na categoria, `og:title`, `og:description`, `og:image` e `keywords` continuam os da categoria, e o `og:url` é `https://<full_subdomain>/menu/<url>`.
+- [x] O `og:url` nunca é montado com `restaurant.url`. Sem `full_subdomain`, ou sem a variável, a tag não sai.
+- [x] Com `logo_url` nulo, o `og:image` e o ícone do manifest são o logo da loja, e o resto continua do app.
+- [x] Sem `NEXT_PUBLIC_APP_ID`, o HTML é igual ao de hoje, menos o `og:url` (ausente) e o `og:title` da home (`restaurant.name`). Nenhuma requisição a `/apps/` sai.
+- [x] Com o id de um app de outra loja, toda página responde 200 com a marca da loja, e o log do servidor tem o `console.error` com `404`.
+- [x] O `_document`, a home, o cardápio, ofertas e a categoria leem o app por `Promise.all` com a leitura que já faziam, cada um com a própria instância. `grep -rn "services/api" pages` não encontra nada.
+- [x] A categoria usa o `category.restaurant` do payload: `grep -n "restaurants" 'pages/menu/[url].tsx'` não encontra nada, e `Category.restaurant` é `Pick<Restaurant, 'id' | 'name' | 'description' | 'url'>`.
+- [x] A metade `pages/` do `grep` da RN-04 sai **vazia**:
 
   ```bash
   grep -rnE '\.(primary_color|secondary_color|mobile_cover)\b|(restaurant|response\.data)\??\.(image|cover)\b' pages
   ```
 
   O mesmo comando com `src pages | grep -v '^src/branding/'` (o da spec) devolve, nesta branch, só as 5 linhas que são da 02: `src/components/index/Cover.tsx:44,45`, `src/components/index/Info.tsx:114`, `src/components/layout/header/Header.js:133` e `src/components/layout/header/CheckoutHeader.js:75`.
-- [ ] Nome e descrição: `grep -rnE '(restaurant|response\.data)\??\.(name|description|title|url)\b' pages` não encontra nada.
-- [ ] A medida do `public/manifest.json` em produção está registrada no `plan.md`, em "Aprendizados que valem para as próximas tasks", com a data, o projeto e a conclusão.
-- [ ] Nada alterado em `src/components/`.
-- [ ] Nada de `@mui/*`, `'use client'`, `sx` ou import da `feat/indoor-v2` no diff.
-- [ ] `npx tsc --noEmit` sem erros.
-- [ ] `npx next build` concluindo com as vars de restaurante injetadas, sem `NEXT_PUBLIC_APP_ID` (com o `console.warn`) e com ela (com o `console.error` do 404 contra a produção).
+- [x] Nome e descrição: `grep -rnE '(restaurant|response\.data)\??\.(name|description|title|url)\b' pages` não encontra nada.
+- [x] A medida do `public/manifest.json` em produção está registrada no `plan.md`, em "Aprendizados que valem para as próximas tasks", com a data, o projeto e a conclusão.
+- [x] Nada alterado em `src/components/`.
+- [x] Nada de `@mui/*`, `'use client'`, `sx` ou import da `feat/indoor-v2` no diff.
+- [x] `npx tsc --noEmit` sem erros.
+- [x] `npx next build` concluindo com as vars de restaurante injetadas, sem `NEXT_PUBLIC_APP_ID` (com o `console.warn`) e com ela (com o `console.error` do 404 contra a produção).
 
 **Quem fecha o `grep` inteiro da RN-04.** Nenhuma das duas sozinha: a 02 fecha `src/`, e esta fecha `pages/`. Como as duas saem da branch da 01, o `grep` sobre `src pages` só sai vazio numa árvore com as duas. Quem mergear por último roda o comando completo na base já atualizada com a outra, como critério do próprio PR. Na ordem numérica (02, depois 03), é esta. Nessa árvore, o `grep` de nome e descrição sobre `src pages` devolve só `src/components/index/PlayStoreBox.tsx:37`, que está fora do escopo.
 
@@ -324,6 +324,22 @@ Medido só com leitura pública, em `topezeira-board`, `domrafa-board`, `toplanc
 Conclusão: em produção o manifest é o que o `_document` gravou em `public/` **durante o `next build`** (as páginas estáticas renderizam o `_document` no build, antes de a Vercel coletar `public/`). A gravação em runtime, que localmente acontece em toda renderização de servidor (`/menu`, `/menu/[url]`), não chega ao arquivo servido. **Uma troca de marca no app só chega ao manifest no próximo deploy** — é a exceção que a RN-05 já previa. Afeta nome, ícone e cores do PWA instalado, não a tela nem o `<head>`, que são renderizados a cada requisição/ISR.
 
 Registrado também em "Aprendizados" do `plan.md` (na branch da #114, que concentra as atualizações do plan da `master`).
+
+### Validação no navegador (2026-12-08)
+
+Playwright com o Chromium do sistema, `next dev` contra a API local (`127.0.0.1:8095`, restaurante 1, mesa aberta `88d619b7-…`), app de mesa de teste `0193f0a1-1120-7000-8000-000000000112` (só no banco local). A validação de ponta a ponta rodou numa **integração local** (worktree temporária com a #114 em `a3e9f96` + merge da #115 `894353b` + merge da #116 `64f4a3e`, sem conflito), comparada à `origin/master` (`1809977`).
+
+| Cenário | Resultado |
+|---|---|
+| App de mesa, HTML servido | `/`: `<title>Mesa QA 112</title>`, `og:title`/`og:site_name` do app, `og:image` = logo do app, `og:url=https://mesa-qa-112.sgrande.delivery`, `theme-color #1565c0`; `/menu`, `/offers` e `/menu/pasteis` com título e descrição do app; `/menu/pasteis` com `og:title`/`og:image` da categoria e `og:url=…/menu/pasteis`; `/board` e `/cart` com `theme-color #1565c0` |
+| Manifest | `name`/`short_name` "Mesa QA 112", `theme_color`/`background_color` `#1565c0`, ícone = logo do app |
+| `logo_url` nulo | `og:image` e ícone do manifest = logo da loja; título, cores e `og:url` do app |
+| Sem `NEXT_PUBLIC_APP_ID` × `origin/master` | HTML igual nas 6 rotas e no manifest, menos o `og:url` (ausente) e o `og:title` da home (`restaurant.name` em vez de `restaurant.title`) — exatamente a decisão pendente 1 |
+| App de outra loja (404) | as 6 rotas 200, marca da loja no `<head>` e no manifest, `console.error` com `status 404` no log do servidor |
+| `/apps` que segura a conexão (proxy local), `next build` com o app de mesa | build conclui em 33 s (antes do timeout de 5 s da #114, falhava em ~3 min); 8 leituras estouram o timeout e a marca cai na loja |
+| Tela (com a #115) | nenhuma marca da loja nas 24 combinações de tela e formato |
+
+Prints e HTML em `/tmp/i112/` (`head-before.txt`, `head-after.txt`, `build-hang.log`) e `/tmp/i112/shots/`.
 
 ### Correções aplicadas em review
 
