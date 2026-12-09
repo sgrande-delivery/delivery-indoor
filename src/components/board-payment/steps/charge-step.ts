@@ -1,6 +1,6 @@
 'use client';
 
-import { useRestaurant } from '@/hooks/use-restaurant';
+import { useBranding } from '@/hooks/use-branding';
 import { formatCents } from '@/helpers/money';
 import { isChargeTerminal, useBoardCharge, type ChargeAttempt } from '@/providers/board-charge';
 import { useBoardSession } from '@/providers/board-session';
@@ -74,7 +74,7 @@ export function resolveChargePhase(
 export function useChargeStep(): ChargeStep | null {
   const value = useBoardCharge();
   const session = useBoardSession();
-  const restaurant = useRestaurant();
+  const branding = useBranding();
   const isOffline = useIsOffline();
   const { attempt, charge } = value;
 
@@ -90,7 +90,7 @@ export function useChargeStep(): ChargeStep | null {
     phase: resolveChargePhase(attempt, charge, isCodeFailed),
     amountLabel: charge === undefined ? '' : formatCents(charge.amount),
     boardNumber: session.status === 'ready' ? session.movement.board.number : null,
-    storeName: restaurant.data?.name ?? null,
+    storeName: branding?.title ?? null,
     isOffline,
     isCanceling: value.isCanceling,
     isReading: value.isReading,

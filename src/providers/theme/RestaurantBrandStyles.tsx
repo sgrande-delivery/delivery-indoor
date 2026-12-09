@@ -2,25 +2,25 @@
 
 import React, { useMemo } from 'react';
 import { GlobalStyles } from '@mui/material';
-import { createBranding, resolveTenantPrimaryColor } from 'src/branding/branding';
-import { useRestaurant } from 'src/hooks/use-restaurant';
+import { defaultBranding, resolveTenantPrimaryColor } from 'src/branding/branding';
+import { useBranding } from 'src/hooks/use-branding';
 import { createBrandGlobalStyles, resolveScaleSurfaces } from 'src/theme';
 
 const RestaurantBrandStyles: React.FC = () => {
-  const { data: restaurant } = useRestaurant();
+  const branding = useBranding();
 
   const styles = useMemo(() => {
-    const branding = createBranding(restaurant ?? null);
-    const tenantPrimaryColor = resolveTenantPrimaryColor(branding);
+    const resolved = branding ?? defaultBranding;
+    const tenantPrimaryColor = resolveTenantPrimaryColor(resolved);
     const surface = resolveScaleSurfaces(tenantPrimaryColor, 'light');
 
-    return createBrandGlobalStyles(branding.palette, tenantPrimaryColor, {
+    return createBrandGlobalStyles(resolved.palette, tenantPrimaryColor, {
       background: surface.page,
       ink: surface.ink,
       signature: surface.muted,
       card: surface.card,
     });
-  }, [restaurant]);
+  }, [branding]);
 
   return <GlobalStyles styles={styles} />;
 };

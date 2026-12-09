@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { styled } from '@mui/material/styles';
 import { tabletShellMediaQuery } from '@/components/shell/shell-metrics';
 import { IconButton } from '@/components/ui';
-import { useRestaurant } from '@/hooks/use-restaurant';
+import { useBranding } from '@/hooks/use-branding';
 import { HOME_ROUTE } from '@/routes/app-routes';
 import { typographyTokens } from '@/theme';
 import { boardCopy, describeBoardSubtitle } from './board-copy';
@@ -54,14 +54,14 @@ const Subtitle = styled('p')(({ theme }) => ({
 
 /** O voltar é um `Link` para o cardápio: a entrada é o redirect do QR, e o histórico pode sair do app. */
 const BoardHeader: React.FC<BoardHeaderProps> = ({ boardNumber, movementId }) => {
-  const restaurant = useRestaurant();
+  const branding = useBranding();
 
   return (
     <Root>
       <IconButton component={Link} href={HOME_ROUTE} icon="arrow_back" variant="neutral" aria-label={boardCopy.back} />
       <Heading>
         <Title>{boardCopy.title}</Title>
-        <Subtitle>{describeBoardSubtitle(restaurant.data?.name, boardNumber)}</Subtitle>
+        <Subtitle>{describeBoardSubtitle(branding?.title, boardNumber)}</Subtitle>
       </Heading>
       <RefreshBillButton movementId={movementId} />
     </Root>

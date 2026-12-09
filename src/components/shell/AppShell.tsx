@@ -8,7 +8,7 @@ import { isCartDockRoute } from '@/components/cart/dock/cart-dock-routes';
 import TabletCartDock from '@/components/cart/dock/TabletCartDock';
 import OfflineBanner from '@/components/offline/OfflineBanner';
 import ConnectedWaiterCallButton from '@/components/waiter/ConnectedWaiterCallButton';
-import { useRestaurant } from '@/hooks/use-restaurant';
+import { useBranding } from '@/hooks/use-branding';
 import { useBoardSession } from '@/providers/board-session';
 import { appShellMetrics, CHROME_BOTTOM_INSET_VAR } from '@/theme';
 import ShellNav from './ShellNav';
@@ -122,7 +122,7 @@ const tabletTabs = shellTabsFor('tablet');
 const AppShell: React.FC<PropsWithChildren> = ({ children }) => {
   const pathname = usePathname();
   const session = useBoardSession();
-  const restaurant = useRestaurant();
+  const branding = useBranding();
   const scrollerRef = useRef<HTMLElement>(null);
   const [chromeBlock, setChromeBlock] = useState<HTMLDivElement | null>(null);
   const scrollerValue = useMemo(() => scrollerRef, []);
@@ -142,11 +142,10 @@ const AppShell: React.FC<PropsWithChildren> = ({ children }) => {
     table = { kind: 'unavailable' };
   }
 
-  const image = restaurant.data?.image;
   const brand = {
-    name: restaurant.data?.name ?? null,
-    logoUrl: image?.imageThumbUrl ?? image?.imageUrl ?? null,
-    isLoading: restaurant.isPending,
+    name: branding?.title ?? null,
+    logoUrl: branding?.logoThumbUrl ?? null,
+    isLoading: branding === null,
   };
 
   // O cromo inferior em `display: none` (tablet ou "sem mesa") mede 0 e o toast desce para a borda.

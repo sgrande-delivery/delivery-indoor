@@ -3,7 +3,7 @@
 import React from 'react';
 import { styled } from '@mui/material/styles';
 import { IconButton } from '@/components/ui';
-import { useRestaurant } from '@/hooks/use-restaurant';
+import { useBranding } from '@/hooks/use-branding';
 import { useBoardPayment } from '@/providers/board-payment';
 import { useBoardSession } from '@/providers/board-session';
 import { fontFamilies, pxToRem, typographyTokens } from '@/theme';
@@ -51,9 +51,9 @@ const Subtitle = styled('p')(({ theme }) => ({
 const PhoneCardStep: React.FC = () => {
   const { closeCardStep, isCardBusy } = useBoardPayment();
   const session = useBoardSession();
-  const restaurant = useRestaurant();
+  const branding = useBranding();
   const subtitle = pixCopy.storeLine(
-    restaurant.data?.name ?? null,
+    branding?.title ?? null,
     session.status === 'ready' ? session.movement.board.number : null
   );
 

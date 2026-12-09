@@ -3,8 +3,10 @@
 import React from 'react';
 import { styled, Typography } from '@mui/material';
 import { BrandColor, componentRadii, contrastRatio, DEFAULT_PRIMARY_COLOR, DEFAULT_SECONDARY_COLOR } from 'src/theme';
-import { BrandingSource, createBranding } from 'src/branding/branding';
+import { Branding, BrandingSource, createBranding, defaultBranding } from 'src/branding/branding';
 import { Button } from 'src/components/ui';
+import { useApp } from 'src/hooks/use-app';
+import { useBranding } from 'src/hooks/use-branding';
 import { useRestaurant } from 'src/hooks/use-restaurant';
 import ColorSwatch from './ColorSwatch';
 
@@ -58,6 +60,7 @@ const Sample = styled('div')({
 });
 
 const sourceLabels: Record<BrandingSource, string> = {
+  app: 'app',
   restaurant: 'restaurante',
   default: 'default do design',
 };
@@ -68,6 +71,15 @@ function formatRatio(ratio: number): string {
 
 function formatPair(primaryColor?: string | null, secondaryColor?: string | null): string {
   return `${primaryColor ?? 'ausente'} e ${secondaryColor ?? 'ausente'}`;
+}
+
+function formatSourcePair(branding: Branding, source: BrandingSource): string {
+  const { palette, paletteSource } = branding;
+
+  return formatPair(
+    paletteSource.primary === source ? palette.primary.main : null,
+    paletteSource.secondary === source ? palette.secondary.main : null
+  ).replaceAll('ausente', 'ausente ou inválida');
 }
 
 const BrandColorRow: React.FC<BrandColorRowProps> = ({ name, color, source, showCssButton }) => {
@@ -98,20 +110,40 @@ const BrandColorRow: React.FC<BrandColorRowProps> = ({ name, color, source, show
 };
 
 const BrandPanel: React.FC = () => {
-  const { data: restaurant, status } = useRestaurant();
-  const { palette, paletteSource } = createBranding(restaurant ?? null);
+  const restaurant = useRestaurant();
+  const app = useApp();
+  const resolvedBranding = useBranding();
+  const { palette, paletteSource, title, logoThumbUrl } = resolvedBranding ?? defaultBranding;
+  const appBranding = createBranding(app.data ?? null, null);
+  const restaurantBranding = createBranding(null, restaurant.data ?? null);
 
   return (
     <Container>
       <Sources>
         <Typography variant="body2" color="text.secondary">
-          status da query: {status}
+          status das queries: restaurante {restaurant.status}, app {app.status}; marca{' '}
+          {resolvedBranding === null ? 'pendente' : 'resolvida'}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          1. restaurante — {formatPair(restaurant?.primary_color, restaurant?.secondary_color)}
+          app:{' '}
+          {app.data
+            ? `${app.data.kind} ${app.data.id}`
+            : 'nulo (sem a variável do app, ou a leitura falhou; ver o console)'}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          2. default do design — {formatPair(DEFAULT_PRIMARY_COLOR, DEFAULT_SECONDARY_COLOR)}
+          1. app — {formatSourcePair(appBranding, 'app')}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          2. restaurante — {formatSourcePair(restaurantBranding, 'restaurant')}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          3. default do design — {formatPair(DEFAULT_PRIMARY_COLOR, DEFAULT_SECONDARY_COLOR)}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          título: {title ?? 'ausente'}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          logo: {logoThumbUrl ?? 'ausente'}
         </Typography>
         <Typography variant="body2">
           Cada cor resolve independente: primary vem de {sourceLabels[paletteSource.primary]} e secondary de{' '}

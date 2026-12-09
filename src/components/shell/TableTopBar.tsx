@@ -13,7 +13,7 @@ const NO_TABLE_LABEL = 'Sem mesa identificada';
 
 export interface TableTopBarBrand {
   name: string | null;
-  /** `null` quando a loja não tem logo: a barra mostra o quadrado neutro, nunca `<img src={null}>`. */
+  /** `null` quando nem o app nem a loja têm logo: a barra mostra o quadrado neutro, nunca `<img src={null}>`. */
   logoUrl: string | null;
   isLoading: boolean;
 }
