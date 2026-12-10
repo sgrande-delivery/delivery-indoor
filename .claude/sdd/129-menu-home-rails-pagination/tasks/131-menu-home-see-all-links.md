@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** 01 ([#130](./130-menu-home-category-rails.md))
-**Status:** executada
+**Status:** shipped ([PR #138](https://github.com/sgrande-delivery/delivery-indoor/pull/138))
 
 ## Objetivo
 

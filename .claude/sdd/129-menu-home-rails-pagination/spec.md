@@ -1,6 +1,6 @@
 # Spec — Home do cardápio paginada: uma trilha por categoria, com ver todos
 
-**Status:** rascunho
+**Status:** entregue
 **Criada em:** 2026-12-10
 **Escopo:** front-end
 **Issue:** [#129](https://github.com/sgrande-delivery/delivery-indoor/issues/129)

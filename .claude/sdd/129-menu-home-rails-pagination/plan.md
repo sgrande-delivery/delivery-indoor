@@ -75,7 +75,7 @@ A sentinela observada é um elemento que existe nos quatro estados. Se a seção
 | # | Task | Issue | Arquivo | Depende de | Status |
 |---|------|-------|---------|------------|--------|
 | 01 | Trilha por categoria com requisição própria e carga sob demanda, no lugar da chamada única de 200 (RF-01 a RF-05, RF-08 a RF-10) | [#130](https://github.com/sgrande-delivery/delivery-indoor/issues/130) | [130-menu-home-category-rails.md](./tasks/130-menu-home-category-rails.md) | — | shipped ([PR #134](https://github.com/sgrande-delivery/delivery-indoor/pull/134)) |
-| 02 | "Ver todos" no fim das trilhas de categoria e de "Ofertas", com `has_more` do servidor (RF-06, RF-07) | [#131](https://github.com/sgrande-delivery/delivery-indoor/issues/131) | [131-menu-home-see-all-links.md](./tasks/131-menu-home-see-all-links.md) | 01 | executada |
+| 02 | "Ver todos" no fim das trilhas de categoria e de "Ofertas", com `has_more` do servidor (RF-06, RF-07) | [#131](https://github.com/sgrande-delivery/delivery-indoor/issues/131) | [131-menu-home-see-all-links.md](./tasks/131-menu-home-see-all-links.md) | 01 | shipped ([PR #138](https://github.com/sgrande-delivery/delivery-indoor/pull/138)) |
 
 Status: `a especificar` → `pendente` → `executada` → `shipped`.
 
