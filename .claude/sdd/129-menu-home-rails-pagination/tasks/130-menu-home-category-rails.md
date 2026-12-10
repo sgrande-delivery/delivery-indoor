@@ -5,7 +5,7 @@
 **Tipo:** bug
 **Repo:** delivery-indoor
 **Depende de:** (nenhuma)
-**Status:** executada
+**Status:** shipped ([PR #134](https://github.com/sgrande-delivery/delivery-indoor/pull/134))
 
 ## Objetivo
 
