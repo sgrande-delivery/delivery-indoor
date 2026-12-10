@@ -1,6 +1,6 @@
 # Spec — Sacola como barra flutuante no celular, com a navegação em três abas
 
-**Status:** rascunho
+**Status:** entregue
 **Criada em:** 2026-12-10
 **Escopo:** front-end (`feat/indoor-v2`; nenhum contrato novo)
 **Issue:** [#126](https://github.com/sgrande-delivery/delivery-indoor/issues/126)
@@ -47,17 +47,17 @@ No celular, as telas do cardápio (home, busca e categoria) passam a mostrar a b
   - **sem sacola** (`cart === null`, inclusive a que virou pedido): **sem barra**;
   - **lida, e a releitura falhou**: **a barra fica**, com o último dado. O `useCart` mantém o `query.data` no erro de releitura (`use-cart.ts`), e o portão olha se há `cart` em mãos, **não** `isError`. Quem mostra o erro é a tela da sacola.
 
-- **RN-03 — O total da barra é o do servidor, só formatado.** A barra exibe o `cart.total` (centavos inteiros, contrato do carrinho v2) por `formatCents`, e a quantidade é a soma das quantidades das linhas. *Por quê:* o CLAUDE.md proíbe calcular total em componente na v2, e o rodapé da sacola e a barra do tablet já leem o mesmo campo (`describe-cart-bar.ts`). Se lessem campos diferentes, a barra e a sacola poderiam divergir diante do cliente.
+- **RN-03 — O total da barra é o do servidor, só formatado.** A barra exibe o `cart.total` (centavos inteiros, contrato do carrinho v2) por `formatCents`, e a quantidade é a soma das quantidades das linhas. _Por quê:_ o CLAUDE.md proíbe calcular total em componente na v2, e o rodapé da sacola e a barra do tablet já leem o mesmo campo (`describe-cart-bar.ts`). Se lessem campos diferentes, a barra e a sacola poderiam divergir diante do cliente.
 
-- **RN-04 — Não há estado de pedido mínimo.** O `CartBar` do client troca de anatomia abaixo do `order_minimum_value`, com uma trilha de progresso e "Faltam R$ X para o pedido mínimo". *Por quê:* o pedido da mesa entra na conta, sem checkout e sem entrega. Nada na v2 da mesa bloqueia o envio por valor mínimo (`use-send-block.ts` olha a conexão e a cozinha). Trazer o estado mostraria uma trava que o envio não aplica. Quando a tradução do client for feita, esse estado sai, e com ele `Track`, `Fill`, `Caption` e `minimumPaddingBlock`.
+- **RN-04 — Não há estado de pedido mínimo.** O `CartBar` do client troca de anatomia abaixo do `order_minimum_value`, com uma trilha de progresso e "Faltam R$ X para o pedido mínimo". _Por quê:_ o pedido da mesa entra na conta, sem checkout e sem entrega. Nada na v2 da mesa bloqueia o envio por valor mínimo (`use-send-block.ts` olha a conexão e a cozinha). Trazer o estado mostraria uma trava que o envio não aplica. Quando a tradução do client for feita, esse estado sai, e com ele `Track`, `Fill`, `Caption` e `minimumPaddingBlock`.
 
 - **RN-05 — Na Conta não há barra, porque a Conta já tem a própria barra fixa.** No celular, a conta da mesa ocupa a borda inferior com a barra de ações: pagar, chamar o garçom e "Pedir mais" (`BoardActionBar`). Uma segunda barra flutuante empilharia dois CTAs primários sobre a navegação, numa tela em que o principal é a conta. O "Pedir mais" leva ao cardápio, onde a barra está. O tablet já decide igual: a sacola dele só monta nas rotas do cardápio (`AppShell.tsx:131`).
 
 - **RN-06 — A barra é do celular, e o tablet não ganha uma segunda.** A barra fica dentro do bloco do cromo inferior, que some no tablet por CSS. O tablet em pé já tem a `TabletCartBar`, com outra anatomia, e o deitado já tem a coluna. A região viva da barra do celular também fica no bloco escondido, e região em `display: none` não é anunciada. Assim, o tablet não anuncia a sacola duas vezes.
 
-- **RN-07 — A cor da barra é a da marca, resolvida em runtime.** O fundo é `primary.main`, o texto `primary.contrastText` e a sombra a primária com a opacidade do token, todos por variável de CSS do tema. *Por quê:* a cor vem do app de mesa (`GET /apps/{id}`) com fallback para o restaurante (`createBranding`). Hardcodar a laranja do desenho quebra toda loja que não é a de teste. A tinta que passa 4,5:1 sobre a primária varia com a marca, e é o `contrastText` que a resolve.
+- **RN-07 — A cor da barra é a da marca, resolvida em runtime.** O fundo é `primary.main`, o texto `primary.contrastText` e a sombra a primária com a opacidade do token, todos por variável de CSS do tema. _Por quê:_ a cor vem do app de mesa (`GET /apps/{id}`) com fallback para o restaurante (`createBranding`). Hardcodar a laranja do desenho quebra toda loja que não é a de teste. A tinta que passa 4,5:1 sobre a primária varia com a marca, e é o `contrastText` que a resolve.
 
-- **RN-08 — A altura da barra é publicada, e não é deduzida.** Quem monta a barra publica a altura medida em `--app-cart-bar-block-size` e **remove** a propriedade quando a barra desmonta. O `chromeBottomInset` soma essa altura com a da navegação, e é por ele que o toast sobe. *Por quê:* uma barra que some deixando a variável publicada empurraria o toast para cima e deixaria a reserva de rolagem para sempre. A remoção é parte do contrato, e não limpeza opcional. A medida usa `getBoundingClientRect`, que não arredonda.
+- **RN-08 — A altura da barra é publicada, e não é deduzida.** Quem monta a barra publica a altura medida em `--app-cart-bar-block-size` e **remove** a propriedade quando a barra desmonta. O `chromeBottomInset` soma essa altura com a da navegação, e é por ele que o toast sobe. _Por quê:_ uma barra que some deixando a variável publicada empurraria o toast para cima e deixaria a reserva de rolagem para sempre. A remoção é parte do contrato, e não limpeza opcional. A medida usa `getBoundingClientRect`, que não arredonda.
 
 - **RN-09 — Nenhum alvo de toque abaixo de 44px.** A barra tem 54px de altura, e cada uma das três abas fica mais larga do que eram as quatro. A regra nasceu do tablet compartilhado da mesa e vale para todo formato do app.
 
@@ -80,23 +80,23 @@ Token vem do `cartBarMetrics` que já está em `src/theme/component-tokens.ts:33
 
 ## Critérios de aceitação
 
-- [ ] No celular, com a sacola vazia, a home, a busca e a categoria mostram só a navegação, com três abas: Cardápio, Buscar e Conta.
-- [ ] Adicionar o primeiro item pelo detalhe do produto faz a barra subir com "Ver sacola", "1 item" e o total do servidor. Adicionar mais faz a quantidade pulsar e o total atualizar.
-- [ ] Um toque em qualquer ponto da barra abre a `/cart`, que não tem navegação inferior. Cada estado da sacola (com itens, vazia, enviada) tem um caminho de volta.
-- [ ] Esvaziar a sacola ou enviar o pedido faz a barra sumir. Depois disso a variável `--app-cart-bar-block-size` não está mais no `documentElement`.
-- [ ] Na Conta (`/board`), com item na sacola, não há barra.
-- [ ] O último produto da categoria e o último resultado da busca ficam visíveis acima da barra no fim da rolagem, e a paginação continua carregando.
-- [ ] Um toast aberto com a barra montada aparece acima dela.
-- [ ] Recarregar a página com itens na sacola mostra a barra parada, sem pop. Com `prefers-reduced-motion: reduce`, a barra não anima nem na entrada nem no pop.
-- [ ] A barra tem as cores da marca de pelo menos duas lojas de teste diferentes, sem laranja fixa.
-- [ ] O tablet em pé e o deitado ficam iguais a antes: sem a barra do celular e sem anúncio duplicado da sacola.
-- [ ] O leitor de tela anuncia a quantidade quando um item entra.
-- [ ] `npx tsc --noEmit` e `npx eslint src app scripts` limpos. Não sobra referência a `ShellNavCartIcon`, `shellNavCartBadgeOffset` nem à chave `'cart'` de `ShellTabKey`.
+- [x] No celular, com a sacola vazia, a home, a busca e a categoria mostram só a navegação, com três abas: Cardápio, Buscar e Conta.
+- [x] Adicionar o primeiro item pelo detalhe do produto faz a barra subir com "Ver sacola", "1 item" e o total do servidor. Adicionar mais faz a quantidade pulsar e o total atualizar.
+- [x] Um toque em qualquer ponto da barra abre a `/cart`, que não tem navegação inferior. Cada estado da sacola (com itens, vazia, enviada) tem um caminho de volta.
+- [x] Esvaziar a sacola ou enviar o pedido faz a barra sumir. Depois disso a variável `--app-cart-bar-block-size` não está mais no `documentElement`.
+- [x] Na Conta (`/board`), com item na sacola, não há barra.
+- [x] O último produto da categoria e o último resultado da busca ficam visíveis acima da barra no fim da rolagem, e a paginação continua carregando.
+- [x] Um toast aberto com a barra montada aparece acima dela.
+- [x] Recarregar a página com itens na sacola mostra a barra parada, sem pop. Com `prefers-reduced-motion: reduce`, a barra não anima nem na entrada nem no pop.
+- [ ] A barra tem as cores da marca de pelo menos duas lojas de teste diferentes, sem laranja fixa. _(Conferida numa loja só: o fundo segue o `--mui-palette-primary-main` dela, e não há hex no componente. Falta a segunda.)_
+- [x] O tablet em pé e o deitado ficam iguais a antes: sem a barra do celular e sem anúncio duplicado da sacola.
+- [ ] O leitor de tela anuncia a quantidade quando um item entra. _(Não atendido: o texto entra na região viva enquanto o modal do produto deixa o `body` com `aria-hidden`. Já acontecia no tablet e acontece no client. Follow-up na [#127](./tasks/127-phone-cart-bar.md).)_
+- [x] `npx tsc --noEmit` e `npx eslint src app scripts` limpos. Não sobra referência a `ShellNavCartIcon`, `shellNavCartBadgeOffset` nem à chave `'cart'` de `ShellTabKey`.
 
 ## Decisões pendentes
 
-| # | Tema | Recomendação default |
-|---|------|----------------------|
-| 1 | Safe area na `/cart` do celular sem navegação | O que é interativo e encosta na borda inferior (o rodapé do envio e as ações da confirmação do envio) leva `max(<token>, env(safe-area-inset-bottom))` no `padding-block-end`, como o `CartSheet` do tablet (`CartSheet.tsx:136`). Até aqui a navegação consumia a safe area por eles. O vazio e o erro da sacola ficam centralizados e não encostam. |
-| 2 | Onde fica a reserva de rolagem para a barra | No `Scroller` do `AppShell` (`padding-block-end: cartBarBlockSize`), como no client (`AppShell.tsx:129` de lá). Fora das rotas da barra a variável não existe e a reserva vale 0, então o contrato "o `<main>` não tem padding" passa a ter essa única exceção, escrita no comentário do shell. |
-| 3 | O `describeCartBar` do tablet serve à barra do celular | Sim. `src/components/cart/dock/describe-cart-bar.ts` já devolve `itemsLabel`, `totalLabel`, `accessibleLabel` ("Ver sacola, …") e `announcement`, a partir da contagem e do `cart.total`. Ele sobe de `dock/` para `src/components/cart/`, porque passa a servir aos dois formatos. Não nasce um segundo módulo de descrição. |
+| #   | Tema                                                   | Recomendação default                                                                                                                                                                                                                                                                                                                                  |
+| --- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Safe area na `/cart` do celular sem navegação          | O que é interativo e encosta na borda inferior (o rodapé do envio e as ações da confirmação do envio) leva `max(<token>, env(safe-area-inset-bottom))` no `padding-block-end`, como o `CartSheet` do tablet (`CartSheet.tsx:136`). Até aqui a navegação consumia a safe area por eles. O vazio e o erro da sacola ficam centralizados e não encostam. |
+| 2   | Onde fica a reserva de rolagem para a barra            | No `Scroller` do `AppShell` (`padding-block-end: cartBarBlockSize`), como no client (`AppShell.tsx:129` de lá). Fora das rotas da barra a variável não existe e a reserva vale 0, então o contrato "o `<main>` não tem padding" passa a ter essa única exceção, escrita no comentário do shell.                                                       |
+| 3   | O `describeCartBar` do tablet serve à barra do celular | Sim. `src/components/cart/dock/describe-cart-bar.ts` já devolve `itemsLabel`, `totalLabel`, `accessibleLabel` ("Ver sacola, …") e `announcement`, a partir da contagem e do `cart.total`. Ele sobe de `dock/` para `src/components/cart/`, porque passa a servir aos dois formatos. Não nasce um segundo módulo de descrição.                         |
