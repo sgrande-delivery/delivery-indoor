@@ -2,6 +2,7 @@
 
 import React, { useCallback, useState } from 'react';
 import { useLoadMore } from '@/hooks/use-load-more';
+import { categoryRouteHref } from '@/routes/app-routes';
 import { MenuCategory } from '@/types/menu-category';
 import { categoryRailSkeletonCard } from './category-rail-skeleton';
 import HomeRailError from './HomeRailError';
@@ -9,6 +10,8 @@ import HomeRailSkeleton from './HomeRailSkeleton';
 import HomeSectionHeader from './HomeSectionHeader';
 import MenuProductCard from './MenuProductCard';
 import MenuRail from './MenuRail';
+import RailSeeAllLink from './RailSeeAllLink';
+import { SEE_ALL_LABEL } from './menu-copy';
 import { sectionElementId } from './menu-sections';
 import { useCategoryRail } from './use-category-rail';
 
@@ -56,6 +59,9 @@ const MenuSection: React.FC<MenuSectionProps> = ({ category, scrollerRef }) => {
         {rail.items.map(product => (
           <MenuProductCard key={product.public_id} product={product} />
         ))}
+        {rail.hasMore && (
+          <RailSeeAllLink href={categoryRouteHref(category.id)} label={SEE_ALL_LABEL} describedBy={titleId} />
+        )}
       </MenuRail>
     </section>
   );

@@ -1,5 +1,4 @@
 import { MenuCategory } from '@/types/menu-category';
-import { ProductSummary } from '@/types/product';
 import { ProductPage, ProductPageResponse } from '@/types/product-page';
 import { api } from './api';
 import { boardCatalogParams } from './catalog-environment';
@@ -17,12 +16,12 @@ export async function fetchCategories(): Promise<MenuCategory[]> {
 }
 
 /** `only_offers` vai como `1` (`true` é 422), e a ordenação por desconto é do servidor. */
-export async function fetchOfferProducts(limit: number): Promise<ProductSummary[]> {
-  const response = await api.get<{ data: ProductSummary[] }>('/products/v2', {
+export async function fetchOfferProducts(limit: number): Promise<ProductPage> {
+  const response = await api.get<ProductPageResponse>('/products/v2', {
     params: boardCatalogParams({ only_offers: 1, sort: 'discount_desc', limit }),
   });
 
-  return response.data.data;
+  return selectProductPage(response.data);
 }
 
 /**

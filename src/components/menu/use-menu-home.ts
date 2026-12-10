@@ -7,10 +7,11 @@ import { fetchMostOrderedProducts } from '@/services/home';
 import { fetchOfferProducts } from '@/services/menu';
 import { MenuCategory } from '@/types/menu-category';
 import { ProductSummary } from '@/types/product';
+import { ProductPage } from '@/types/product-page';
 import { HOME_OFFERS_LIMIT, HomeOffer, selectHomeOffers } from './home-offers';
-import { HomeRail, toRail } from './home-rail';
+import { HomeRail, railStatus, toRail } from './home-rail';
 
-export const menuOffersQueryKey = ['menu', 'offers'] as const;
+export const menuOffersQueryKey = ['menu', 'offers', 'page'] as const;
 export const menuMostOrderedQueryKey = ['menu', 'most-ordered'] as const;
 
 const MENU_HOME_STALE_TIME = 5 * 60 * 1000;
@@ -19,8 +20,12 @@ export interface UseMenuHome {
   /** A que decide a tela. */
   categories: UseQueryResult<MenuCategory[]>;
   visibleCategories: MenuCategory[];
-  offers: HomeRail<HomeOffer>;
+  offers: HomeRail<HomeOffer> & { hasMore: boolean };
   mostOrdered: HomeRail<ProductSummary>;
+}
+
+function selectOffersRail(page: ProductPage): { items: HomeOffer[]; hasMore: boolean } {
+  return { items: selectHomeOffers(page.data), hasMore: page.meta.has_more };
 }
 
 function selectActivated(products: ProductSummary[]): ProductSummary[] {
@@ -33,7 +38,7 @@ export function useMenuHome(): UseMenuHome {
   const offersQuery = useQuery({
     queryKey: menuOffersQueryKey,
     queryFn: () => fetchOfferProducts(HOME_OFFERS_LIMIT),
-    select: selectHomeOffers,
+    select: selectOffersRail,
     staleTime: MENU_HOME_STALE_TIME,
   });
 
@@ -49,7 +54,11 @@ export function useMenuHome(): UseMenuHome {
   return {
     categories,
     visibleCategories,
-    offers: toRail(offersQuery),
+    offers: {
+      items: offersQuery.data?.items ?? [],
+      hasMore: offersQuery.data?.hasMore ?? false,
+      ...railStatus(offersQuery),
+    },
     mostOrdered: toRail(mostOrderedQuery),
   };
 }
