@@ -19,12 +19,12 @@ As referências de linha são da `origin/feat/indoor-v2` `081fc35` e, no client,
 
 ### O que vem do client, e o que muda na tradução
 
-| Client (`feat/app-v2`) | Aqui | O que muda |
-|---|---|---|
-| `src/components/cart/CartBar.tsx` | `src/components/cart/CartBar.tsx` | Sai o estado de pedido mínimo (RN-04): `hasMinimum`, `TitleRow`, `Track`, `Fill`, `Caption` como linha do mínimo. A prop `view: CartBarView` vira `summary: CartBarSummary`, o tipo que já existe aqui. O resto (a âncora única, `IconBox`, `Label`, `Items` com o pop, `Total`, o foco na `secondary`, o corte de `prefers-reduced-motion`) vem como está. |
-| `src/components/cart/cart-bar.ts` | **não vem** | O `describeCartBar` daqui já cobre o que sobra sem o mínimo. Só o `STILL_PULSE_KEY` é trazido, para o módulo de descrição (decisão pendente 3 da spec). |
-| `src/components/shell/use-cart-bar.ts` | `src/components/shell/use-cart-bar.ts` | Lê `useCart()` daqui, que não tem `needsLoginToReadCart` (não há login) nem `configs` de mínimo. A máquina do pulso (`lastKnownCount`, `pulseKey`, o ajuste de estado no render) vem como está, inclusive o comentário de por que `lastKnownCount` não zera. O primeiro item daqui passa pelo mesmo caminho de lá: o `cart` vai de `null` (0 conhecido) a `undefined`, quando o id entra no storage e a query troca de chave, e depois a 1. |
-| `src/components/shell/ShellCartBar.tsx` | `src/components/shell/ShellCartBar.tsx` | A região viva anuncia `summary.announcement`, o texto do tablet (RF-07), em vez do `itemsLabel`. O `href` é o `CART_ROUTE` de `@/routes/app-routes`. |
+| Client (`feat/app-v2`)                  | Aqui                                    | O que muda                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/components/cart/CartBar.tsx`       | `src/components/cart/CartBar.tsx`       | Sai o estado de pedido mínimo (RN-04): `hasMinimum`, `TitleRow`, `Track`, `Fill`, `Caption` como linha do mínimo. A prop `view: CartBarView` vira `summary: CartBarSummary`, o tipo que já existe aqui. O resto (a âncora única, `IconBox`, `Label`, `Items` com o pop, `Total`, o foco na `secondary`, o corte de `prefers-reduced-motion`) vem como está.                                                                                 |
+| `src/components/cart/cart-bar.ts`       | **não vem**                             | O `describeCartBar` daqui já cobre o que sobra sem o mínimo. Só o `STILL_PULSE_KEY` é trazido, para o módulo de descrição (decisão pendente 3 da spec).                                                                                                                                                                                                                                                                                     |
+| `src/components/shell/use-cart-bar.ts`  | `src/components/shell/use-cart-bar.ts`  | Lê `useCart()` daqui, que não tem `needsLoginToReadCart` (não há login) nem `configs` de mínimo. A máquina do pulso (`lastKnownCount`, `pulseKey`, o ajuste de estado no render) vem como está, inclusive o comentário de por que `lastKnownCount` não zera. O primeiro item daqui passa pelo mesmo caminho de lá: o `cart` vai de `null` (0 conhecido) a `undefined`, quando o id entra no storage e a query troca de chave, e depois a 1. |
+| `src/components/shell/ShellCartBar.tsx` | `src/components/shell/ShellCartBar.tsx` | A região viva anuncia `summary.announcement`, o texto do tablet (RF-07), em vez do `itemsLabel`. O `href` é o `CART_ROUTE` de `@/routes/app-routes`.                                                                                                                                                                                                                                                                                        |
 
 ### Task 01 — a barra flutuante no cromo do celular
 
@@ -52,7 +52,8 @@ As referências de linha são da `origin/feat/indoor-v2` `081fc35` e, no client,
   - o `Footer` do `CartScreen` (`CartScreen.tsx:35`, `cartFooterMetrics.paddingBlockEnd`);
   - as ações do `OrderSentPanel` (`OrderSentPanel.tsx:62`), que é só do celular.
 
-  O `CartPanel` fica como está. Sem o rodapé, ele mostra o vazio ou o erro centralizados pelos `::before`/`::after` (`CartPanel.tsx:55-61`), e nada interativo encosta na borda. Somar a safe area nele também empurraria a lista com itens, que tem o rodapé embaixo. Nenhum token muda: o `max()` é montado no `styled`, como no `CartSheet.tsx:136`.
+  O `CartPanel` fica como está. Sem o rodapé, o vazio fica centralizado pelos `::before`/`::after` (`CartPanel.tsx:55-61`). O erro de leitura não fica: o "tentar novamente" do `ErrorPage` vai para o pé do painel, mas a 26 + 16 = 42px da borda, acima dos 34 do iPhone (medido na 02). Somar a safe area nele também empurraria a lista com itens, que tem o rodapé embaixo. Nenhum token muda: o `max()` é montado no `styled`, como no `CartSheet.tsx:136`.
+
 - **Medir no navegador:** a navegação com as três abas e a aba ativa certa em `/`, `/search`, `/menu/<categoria>` e `/board`. A `/cart` sem navegação nos três estados (com itens, vazia, enviada), com o CTA e as ações acima do indicador de início do iPhone. E o `grep` do último critério de aceitação da spec vazio.
 
 ## Decisões arquiteturais
@@ -64,10 +65,10 @@ As referências de linha são da `origin/feat/indoor-v2` `081fc35` e, no client,
 
 ## Tasks
 
-| # | Task | Issue | Arquivo | Depende de | Status |
-|---|------|-------|---------|------------|--------|
-| 01 | A barra flutuante da sacola no cromo do celular | [#127](https://github.com/sgrande-delivery/delivery-indoor/issues/127) | [127-phone-cart-bar.md](./tasks/127-phone-cart-bar.md) | — | shipped |
-| 02 | Navegação de três abas e a sacola sem navegação no celular | [#128](https://github.com/sgrande-delivery/delivery-indoor/issues/128) | [128-phone-nav-three-tabs.md](./tasks/128-phone-nav-three-tabs.md) | 01 | pendente |
+| #   | Task                                                       | Issue                                                                  | Arquivo                                                            | Depende de | Status  |
+| --- | ---------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------ | ---------- | ------- |
+| 01  | A barra flutuante da sacola no cromo do celular            | [#127](https://github.com/sgrande-delivery/delivery-indoor/issues/127) | [127-phone-cart-bar.md](./tasks/127-phone-cart-bar.md)             | —          | shipped |
+| 02  | Navegação de três abas e a sacola sem navegação no celular | [#128](https://github.com/sgrande-delivery/delivery-indoor/issues/128) | [128-phone-nav-three-tabs.md](./tasks/128-phone-nav-three-tabs.md) | 01         | shipped |
 
 Status: `a especificar` → `pendente` → `executada` → `shipped`.
 
@@ -82,3 +83,5 @@ Uma onda por task, em sequência: **01 → 02**. A 02 depende da 01 por regra de
 - **Há duas `nav[aria-label="Navegação principal"]` no DOM:** a da barra do tablet, em `display: none` no celular, e a do celular. Teste que mede a navegação precisa pegar a visível.
 - **No `next dev`, o selo "Issues" do Next fica em cima da aba da esquerda da navegação do celular** e intercepta o clique. No Playwright, esconda o `nextjs-portal` por CSS num `addInitScript`.
 - **A API local não cria sacola hoje (500 no `POST /cart`).** O banco compartilhado tem a migration `alter_table_carts_add_order_id` pendente, e o checkout da `delivery-api` está na branch de outra sessão. A 127 foi validada com as rotas `/cart` simuladas no Playwright, com uma sacola v2 em memória e o preço do catálogo real (`/tmp/qa-127/fake-cart.js`), e com o resto contra a API real. Não aplique migration no banco compartilhado sem combinar.
+- **Tirar um hook de um componente que monta em toda rota pode mudar quanto tempo um dado vive no cache.** O `ShellNav` lia a contagem da sacola e era o único observador dela na Conta. Sem ele, a sacola saía do cache depois do `gcTime` padrão de 5 minutos. A query da sacola agora tem `gcTime: Infinity`. Para testar expiração de cache sem esperar, use `page.clock.install()` antes do `goto` e `page.clock.fastForward('06:00')` no Playwright.
+- **Elemento em `display: none` mede 0, e uma variável publicada com 0 anula o fallback `env()` de quem a lê.** O `chromeBottomInset` só cai na safe area quando a variável não existe. Por isso o `AppShell` publica a altura do cromo como `max(<medida>px, env(safe-area-inset-bottom))`.
