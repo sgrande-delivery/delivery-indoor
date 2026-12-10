@@ -1,28 +1,59 @@
 'use client';
 
-import React from 'react';
-import { ProductSummary } from '@/types/product';
+import React, { useCallback, useState } from 'react';
+import { useLoadMore } from '@/hooks/use-load-more';
+import { MenuCategory } from '@/types/menu-category';
+import { categoryRailSkeletonCard } from './category-rail-skeleton';
+import HomeRailError from './HomeRailError';
+import HomeRailSkeleton from './HomeRailSkeleton';
+import HomeSectionHeader from './HomeSectionHeader';
 import MenuProductCard from './MenuProductCard';
 import MenuRail from './MenuRail';
-import MenuSectionHeader from './MenuSectionHeader';
-import MenuSectionTitle from './MenuSectionTitle';
+import { sectionElementId } from './menu-sections';
+import { useCategoryRail } from './use-category-rail';
 
 export interface MenuSectionProps {
-  id: string;
-  title: string;
-  products: ProductSummary[];
+  category: MenuCategory;
+  scrollerRef: React.RefObject<HTMLElement | null>;
 }
 
-const MenuSection: React.FC<MenuSectionProps> = ({ id, title, products }) => {
+/** Dona da própria requisição: só pede quando a seção chega perto da tela, e pede uma vez. */
+const MenuSection: React.FC<MenuSectionProps> = ({ category, scrollerRef }) => {
+  const [requested, setRequested] = useState(false);
+  const requestRail = useCallback(() => setRequested(true), []);
+  const sentinelRef = useLoadMore(!requested, requestRail, scrollerRef);
+  const rail = useCategoryRail(category.id, requested);
+
+  const id = sectionElementId(category.id);
   const titleId = `${id}-title`;
 
+  if (rail.isLoading) {
+    return (
+      <div ref={sentinelRef}>
+        <HomeRailSkeleton cardWidth={categoryRailSkeletonCard.width} cardHeight={categoryRailSkeletonCard.height} />
+      </div>
+    );
+  }
+
+  if (rail.isError) {
+    return (
+      <section ref={sentinelRef} id={id} aria-labelledby={titleId}>
+        <HomeSectionHeader id={titleId} title={category.name} />
+        <HomeRailError onRetry={rail.onRetry} belowHeader />
+      </section>
+    );
+  }
+
+  // Vazio vindo do cache antes de a trilha ser pedida: a sentinela fica, sem altura, para o dado velho revalidar.
+  if (rail.items.length === 0) {
+    return requested ? null : <div ref={sentinelRef} />;
+  }
+
   return (
-    <section id={id} aria-labelledby={titleId}>
-      <MenuSectionHeader>
-        <MenuSectionTitle id={titleId}>{title}</MenuSectionTitle>
-      </MenuSectionHeader>
+    <section ref={sentinelRef} id={id} aria-labelledby={titleId}>
+      <HomeSectionHeader id={titleId} title={category.name} />
       <MenuRail>
-        {products.map(product => (
+        {rail.items.map(product => (
           <MenuProductCard key={product.public_id} product={product} />
         ))}
       </MenuRail>

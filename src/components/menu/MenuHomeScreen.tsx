@@ -15,12 +15,12 @@ import MenuSearchChip from './MenuSearchChip';
 import MenuSectionList from './MenuSectionList';
 import MenuSkeleton from './MenuSkeleton';
 import { MENU_ERROR_DESCRIPTION, MENU_ERROR_TITLE, MENU_REFRESH_ERROR } from './menu-copy';
+import { useMenuScreenScroller } from './menu-scroller';
 import { useMenuHome } from './use-menu-home';
 import { tabletGutter } from './tablet-gutter';
 
 const EMPTY_TITLE = 'Nenhum produto para mostrar';
 const EMPTY_DESCRIPTION = 'O cardápio da mesa está sem itens no momento. Chame o garçom se quiser pedir algo.';
-const CATEGORIES_ERROR = 'Não foi possível carregar as categorias.';
 
 // A navegação inferior é irmã da região de conteúdo no shell; este respiro é só o fim da última trilha.
 const Root = styled('div')({
@@ -37,8 +37,8 @@ const NoticeSlot = styled('div')(
 
 const MenuHomeScreen: React.FC = () => {
   const home = useMenuHome();
-  const screen = useQueryScreenState(home.products);
-  const { categories } = home;
+  const { regionRef, scrollerRef } = useMenuScreenScroller();
+  const screen = useQueryScreenState(home.categories);
 
   if (screen.view === 'skeleton') {
     return <MenuSkeleton />;
@@ -56,37 +56,33 @@ const MenuHomeScreen: React.FC = () => {
     );
   }
 
-  const rail =
-    categories.isError && categories.data === undefined ? (
-      <NoticeSlot>
-        <InlineError
-          message={CATEGORIES_ERROR}
-          onRetry={() => void categories.refetch()}
-          isRetrying={categories.isFetching}
-        />
-      </NoticeSlot>
-    ) : (
-      <MenuCategoryRail categories={home.visibleCategories} currentCategoryId={null} trailing={<MenuSearchChip />} />
-    );
-
   return (
     <MenuScreenLayout
       header={
         <>
           {screen.isRefreshFailed && (
             <NoticeSlot>
-              <InlineError message={MENU_REFRESH_ERROR} onRetry={screen.retry} isRetrying={home.products.isFetching} />
+              <InlineError
+                message={MENU_REFRESH_ERROR}
+                onRetry={screen.retry}
+                isRetrying={home.categories.isFetching}
+              />
             </NoticeSlot>
           )}
-          {rail}
+          <MenuCategoryRail
+            categories={home.visibleCategories}
+            currentCategoryId={null}
+            trailing={<MenuSearchChip />}
+          />
         </>
       }
+      regionRef={regionRef}
     >
       <Root>
         <HomeOfferRail {...home.offers} />
         <HomeProductRail id="menu-most-ordered" title="Mais pedidos" {...home.mostOrdered} />
-        <MenuSectionList sections={home.sections} />
-        {home.sections.length === 0 && (
+        <MenuSectionList categories={home.visibleCategories} scrollerRef={scrollerRef} />
+        {home.visibleCategories.length === 0 && (
           <EmptyState icon="restaurant_menu" title={EMPTY_TITLE} description={EMPTY_DESCRIPTION} />
         )}
       </Root>

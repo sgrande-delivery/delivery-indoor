@@ -8,7 +8,7 @@ import { ProductPage } from '@/types/product-page';
 
 const CATEGORY_STALE_TIME = 5 * 60 * 1000;
 
-/** Fora do prefixo `['menu', 'products']` da home: invalidar um não derruba o outro. */
+/** Fora do prefixo `['menu', 'category-rail']` da home: invalidar um não derruba o outro. */
 export function categoryProductsQueryKey(categoryId: number) {
   return ['menu', 'category-products', categoryId] as const;
 }
