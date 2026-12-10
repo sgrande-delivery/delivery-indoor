@@ -113,7 +113,8 @@ const BrandPanel: React.FC = () => {
   const restaurant = useRestaurant();
   const app = useApp();
   const resolvedBranding = useBranding();
-  const { palette, paletteSource, title, logoThumbUrl } = resolvedBranding ?? defaultBranding;
+  const { palette, paletteSource, title, description, logoThumbUrl, coverDesktopUrl, coverMobileUrl } =
+    resolvedBranding ?? defaultBranding;
   const appBranding = createBranding(app.data ?? null, null);
   const restaurantBranding = createBranding(null, restaurant.data ?? null);
 
@@ -144,6 +145,15 @@ const BrandPanel: React.FC = () => {
         </Typography>
         <Typography variant="body2" color="text.secondary">
           logo: {logoThumbUrl ?? 'ausente'}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          descrição: {description ?? 'ausente'}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          capa desktop: {coverDesktopUrl ?? 'ausente'}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          capa celular: {coverMobileUrl ?? 'ausente'}
         </Typography>
         <Typography variant="body2">
           Cada cor resolve independente: primary vem de {sourceLabels[paletteSource.primary]} e secondary de{' '}
