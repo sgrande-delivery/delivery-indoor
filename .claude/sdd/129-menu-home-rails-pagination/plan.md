@@ -6,7 +6,7 @@
 
 ## Abordagem técnica
 
-> **Fonte do design.** O tema e os primitivos em código (`src/theme/`, `src/components/ui/`) valem primeiro. O link do cabeçalho vem do `HomeSectionHeader` do `delivery-client` (`origin/feat/app-v2` @ `ceed49a9`). Antes de mexer em tela, carregar a skill `modelo-de-design`.
+> **Fonte do design.** O tema e os primitivos em código (`src/theme/`, `src/components/ui/`) valem primeiro. O item "Ver todos" do fim da trilha não tem artboard: a anatomia sai do DS (task #131). Antes de mexer em tela, carregar a skill `modelo-de-design`.
 
 Hoje a home é **uma** query de produtos que decide a tela e alimenta todas as trilhas por agrupamento (`src/components/menu/use-menu-home.ts:56-60,77-80`). A frente inverte isso: a query de **categorias** decide a tela, e cada trilha de categoria vira um componente dono da própria query, que só fica habilitada quando a seção chega perto da tela.
 
@@ -43,20 +43,20 @@ export function useCategoryRail(categoryId: number, enabled: boolean): CategoryR
 | não pedida / carregando | `HomeRailSkeleton` com `cardWidth`/`cardHeight` do card `md` (RF-04). A barra no lugar do título continua (`HomeRailSkeleton.tsx:20-22`) |
 | erro sem dado | `HomeSectionHeader` com `category.name` + `HomeRailError` (`onRetry` refaz só esta query, RF-05) |
 | sucesso vazio | nada (`null`), cabeçalho incluído |
-| sucesso | cabeçalho com "Ver todos" se `hasMore` + `MenuRail` de `MenuProductCard` (como hoje, `MenuSection.tsx:24-28`) |
+| sucesso | cabeçalho + `MenuRail` de `MenuProductCard` (como hoje, `MenuSection.tsx:24-28`), terminado pelo item "Ver todos" se `hasMore` |
 
 O `id` da seção continua `sectionElementId(categoryId)`. A função fica, e o `createMenuSections` e o `groupByCategory` saem (`menu-sections.ts:15-64`; RN-05). `MenuSectionList` (`MenuSectionList.tsx:11-24`) mapeia `visibleCategories` em `MenuSection`.
 
 A sentinela observada é um elemento que existe nos quatro estados. Se a seção some (sucesso vazio), o observador já foi desligado pelo `requested`. O `HomeRailSkeleton` de trilha não pedida fica **sem** `label`: dez regiões `role="status"` empilhadas anunciariam "carregando" dez vezes. Quem anuncia o carregamento da home é o `MenuSkeleton` (`:32-33`), que continua igual.
 
-**Cabeçalho com link.** `src/components/menu/HomeSectionHeader.tsx` (alterado; porta o slot do `HomeSectionHeader.tsx` do client @ `ceed49a9`) ganha `actionLabel?` e `actionHref?`. O link é `styled(Link)` do `next/link`, com `homeSectionMetrics` (`src/theme/component-tokens.ts:1219-1224`), `brand.text` e `focusRing` (`src/theme/interaction.ts:18`). Para chegar aos 44px (RN-10), ele leva `display: inline-flex`, `alignItems: center` e `minBlockSize: controlSizes.md.height`. Medir no navegador: o `MenuSectionHeader` alinha por `baseline` (`MenuSectionHeader.tsx:16-18`), e a área de toque maior não pode empurrar o título nem aumentar o respiro entre as trilhas. Medir o respiro de cabeçalho a cabeçalho antes e depois do link, nas três larguras. Se empurrar, a área cresce por pseudo-elemento (`::before` absoluto) em vez de pela caixa, e o texto fica alinhado à margem da trilha. O `MenuSection` passa a usar o `HomeSectionHeader`, com o título dele, em vez de montar `MenuSectionHeader` + `MenuSectionTitle` à mão (`MenuSection.tsx:21-23`).
+**Item do fim da trilha.** `src/components/menu/RailSeeAllLink.tsx` (novo): o último filho do `MenuRail`, depois dos cards, só com `hasMore`. É `next/link` com a superfície do `ProductCard`, um círculo de 44 com `arrow_forward` e o rótulo em `homeSectionMetrics`. O cabeçalho (`HomeSectionHeader`) fica só com o título. Decisão do dev em 2026-12-10, depois de uma primeira execução com o link no cabeçalho; a anatomia está na task #131.
 
 **Tela.** `src/components/menu/use-menu-home.ts` (alterado): sai a query de produtos, `sections` e `menuProductsQueryKey`. O hook devolve `categories`, `visibleCategories`, `offers` (com `hasMore`) e `mostOrdered`. `src/components/menu/MenuHomeScreen.tsx` (alterado):
 
 - `screen = useQueryScreenState(home.categories)` (antes `home.products`, `:40`). Skeleton, erro e `isRefreshFailed` continuam com os mesmos componentes e a mesma copy (`menu-copy.ts`).
 - O ramo "categorias com erro → `InlineError` no lugar da trilha" (`:59-67`) sai. Sem categorias não há home, e a falha é o `RouteErrorState` (RF-08). O `CATEGORIES_ERROR` sai junto.
 - O vazio passa a ser `visibleCategories.length === 0` (antes `sections.length === 0`, `:89`).
-- `HomeOfferRail` (`HomeOfferRail.tsx:14-19,38`) ganha `hasMore` nas props e passa `actionLabel="Ver todas"` e `actionHref = buildSearchHref({ ...emptySearchFilters, onlyOffers: true, sort: 'discount_desc' })` ao `HomeSectionHeader` quando `hasMore` (RF-07). O `HomeProductRail` de "Mais pedidos" não muda (RN-08).
+- `HomeOfferRail` (`HomeOfferRail.tsx:14-19,38`) ganha `hasMore` nas props e, quando `hasMore`, termina a trilha com o item "Ver todas" (`RailSeeAllLink`), que leva a `buildSearchHref({ ...emptySearchFilters, onlyOffers: true, sort: 'discount_desc' })` (RF-07). O cabeçalho fica só com o título. O `HomeProductRail` de "Mais pedidos" não muda (RN-08).
 
 `app/(menu)/page.tsx` não muda. A home continua sem `searchParams` e prerenderizada.
 
@@ -75,7 +75,7 @@ A sentinela observada é um elemento que existe nos quatro estados. Se a seção
 | # | Task | Issue | Arquivo | Depende de | Status |
 |---|------|-------|---------|------------|--------|
 | 01 | Trilha por categoria com requisição própria e carga sob demanda, no lugar da chamada única de 200 (RF-01 a RF-05, RF-08 a RF-10) | [#130](https://github.com/sgrande-delivery/delivery-indoor/issues/130) | [130-menu-home-category-rails.md](./tasks/130-menu-home-category-rails.md) | — | shipped ([PR #134](https://github.com/sgrande-delivery/delivery-indoor/pull/134)) |
-| 02 | "Ver todos" no cabeçalho das trilhas de categoria e de "Ofertas", com `has_more` do servidor e alvo de 44px (RF-06, RF-07) | [#131](https://github.com/sgrande-delivery/delivery-indoor/issues/131) | [131-menu-home-see-all-links.md](./tasks/131-menu-home-see-all-links.md) | 01 | pendente |
+| 02 | "Ver todos" no fim das trilhas de categoria e de "Ofertas", com `has_more` do servidor (RF-06, RF-07) | [#131](https://github.com/sgrande-delivery/delivery-indoor/issues/131) | [131-menu-home-see-all-links.md](./tasks/131-menu-home-see-all-links.md) | 01 | executada |
 
 Status: `a especificar` → `pendente` → `executada` → `shipped`.
 
@@ -84,7 +84,7 @@ Os arquivos de task levam o número da sub-issue (`<issue>-<slug>.md`), e a colu
 ## Ordem de execução
 
 1. **`01` primeiro.** Ela troca a fonte da home e cria o `useCategoryRail`, de onde sai o `hasMore` que a 02 lê. Sozinha, ela já fecha o defeito medido: toda categoria passa a ter trilha, e o resto fica a um toque da chip.
-2. **`02` depois da `01`.** Ela mexe no `HomeSectionHeader`, que a `01` passa a usar no `MenuSection`, e muda o retorno do `fetchOfferProducts`. Rodar as duas em paralelo faria as duas tocarem o `MenuSection.tsx` e o `use-menu-home.ts`.
+2. **`02` depois da `01`.** Ela acrescenta o item do fim da trilha no `MenuSection` (que a `01` reescreve) e no `HomeOfferRail`, e muda o retorno do `fetchOfferProducts`. Rodar as duas em paralelo faria as duas tocarem o `MenuSection.tsx` e o `use-menu-home.ts`.
 
 Se for preciso escolher uma só: a **`01`**.
 
@@ -102,3 +102,5 @@ Se for preciso escolher uma só: a **`01`**.
   - o `HomeRailError` ganhou `belowHeader`.
 
   O link entra só no estado de conteúdo.
+- **2026-12-10 (#131). O "Ver todos" saiu do cabeçalho e foi para o fim da trilha**, por decisão do dev, depois de a primeira execução ter sido validada no navegador. Da tentativa no cabeçalho fica uma lição: um alvo de toque por `::before` que invade a trilha perde o toque para o card, que vem depois no DOM com `position: relative`. Meça com `elementFromPoint`, não pela caixa do pseudo-elemento.
+- **2026-12-10 (#131), achado fora da feature.** Na produção, `/ingredients?environment=board` responde 422: a `delivery-api` `master` aceita só `q` e `limit` no `GetIngredientsRequest`, e a delivery-api#1764 segue aberta. O filtro de ingrediente da busca v2 falha na `mesa-v2` até ela sair. Não é desta feature, mas aparece no console de quem testa o destino "Ver todas".
