@@ -5,8 +5,8 @@ import ButtonBase from '@mui/material/ButtonBase';
 import { styled } from '@mui/material/styles';
 import { Badge, Icon, VisuallyHidden } from '@/components/ui';
 import { buttonMetrics, controlRadii, focusRing, fontFamilies, fontWeights, pxToRem } from '@/theme';
+import { CartBarSummary } from '../describe-cart-bar';
 import { cartDockMetrics } from './cart-dock-metrics';
-import { CartBarSummary } from './describe-cart-bar';
 
 const LABEL_PREFIX = 'Sua sacola';
 const CTA_LABEL = 'Ver sacola';

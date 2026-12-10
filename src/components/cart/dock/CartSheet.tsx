@@ -17,12 +17,12 @@ import CartClearAction from '../CartClearAction';
 import CartFooter from '../CartFooter';
 import CartPanel from '../CartPanel';
 import CartTableRow from '../CartTableRow';
+import { CartBarSummary } from '../describe-cart-bar';
 import OrderSentColumn from '../sent/OrderSentColumn';
 import { useCart } from '../use-cart';
 import { useSendOrder } from '../use-send-order';
 import { cartDockMetrics } from './cart-dock-metrics';
 import CartDockTotals from './CartDockTotals';
-import { CartBarSummary } from './describe-cart-bar';
 
 const TITLE = 'Sua sacola';
 const CLOSE_LABEL = 'Fechar';
