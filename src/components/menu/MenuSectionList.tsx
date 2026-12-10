@@ -1,23 +1,19 @@
 'use client';
 
 import React from 'react';
-import { MenuSectionData, sectionElementId } from './menu-sections';
+import { MenuCategory } from '@/types/menu-category';
 import MenuSection from './MenuSection';
 
 export interface MenuSectionListProps {
-  sections: MenuSectionData[];
+  categories: MenuCategory[];
+  scrollerRef: React.RefObject<HTMLElement | null>;
 }
 
-const MenuSectionList: React.FC<MenuSectionListProps> = ({ sections }) => {
+const MenuSectionList: React.FC<MenuSectionListProps> = ({ categories, scrollerRef }) => {
   return (
     <>
-      {sections.map(section => (
-        <MenuSection
-          key={section.categoryId}
-          id={sectionElementId(section.categoryId)}
-          title={section.name}
-          products={section.products}
-        />
+      {categories.map(category => (
+        <MenuSection key={category.id} category={category} scrollerRef={scrollerRef} />
       ))}
     </>
   );

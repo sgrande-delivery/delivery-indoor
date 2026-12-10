@@ -23,12 +23,12 @@ import MenuSkeleton from './MenuSkeleton';
 import PhoneOnly from './PhoneOnly';
 import TabletOnly from './TabletOnly';
 import { MENU_ERROR_DESCRIPTION, MENU_ERROR_TITLE, MENU_REFRESH_ERROR } from './menu-copy';
+import { useMenuScreenScroller } from './menu-scroller';
 import { useMenuHome } from './use-menu-home';
 import { tabletGutter } from './tablet-gutter';
 
 const EMPTY_TITLE = 'Nenhum produto para mostrar';
 const EMPTY_DESCRIPTION = 'O cardápio da mesa está sem itens no momento. Chame o garçom se quiser pedir algo.';
-const CATEGORIES_ERROR = 'Não foi possível carregar as categorias.';
 const PHONE_COVER_SIZES = `(max-width: ${appShellMetrics.maxInlineSize}px) 100vw, ${appShellMetrics.maxInlineSize}px`;
 const TABLET_COVER_SIZES = '100vw';
 
@@ -47,12 +47,12 @@ const NoticeSlot = styled('div')(
 
 const MenuHomeScreen: React.FC = () => {
   const home = useMenuHome();
-  const screen = useQueryScreenState(home.products);
+  const { regionRef, scrollerRef } = useMenuScreenScroller();
+  const screen = useQueryScreenState(home.categories);
   const branding = useBranding();
   const restaurant = useRestaurant();
   // A mesma leitura que trava o envio (`use-send-block.ts`): o chip e o CTA não divergem.
   const isKitchenOpen = restaurant.data?.is_kitchen_open ?? null;
-  const { categories } = home;
 
   if (screen.view === 'skeleton') {
     return <MenuSkeleton />;
@@ -69,19 +69,6 @@ const MenuHomeScreen: React.FC = () => {
       />
     );
   }
-
-  const rail =
-    categories.isError && categories.data === undefined ? (
-      <NoticeSlot>
-        <InlineError
-          message={CATEGORIES_ERROR}
-          onRetry={() => void categories.refetch()}
-          isRetrying={categories.isFetching}
-        />
-      </NoticeSlot>
-    ) : (
-      <MenuCategoryRail categories={home.visibleCategories} currentCategoryId={null} trailing={<MenuSearchChip />} />
-    );
 
   return (
     <MenuScreenLayout
@@ -112,12 +99,21 @@ const MenuHomeScreen: React.FC = () => {
           </PhoneOnly>
           {screen.isRefreshFailed && (
             <NoticeSlot>
-              <InlineError message={MENU_REFRESH_ERROR} onRetry={screen.retry} isRetrying={home.products.isFetching} />
+              <InlineError
+                message={MENU_REFRESH_ERROR}
+                onRetry={screen.retry}
+                isRetrying={home.categories.isFetching}
+              />
             </NoticeSlot>
           )}
-          {rail}
+          <MenuCategoryRail
+            categories={home.visibleCategories}
+            currentCategoryId={null}
+            trailing={<MenuSearchChip />}
+          />
         </>
       }
+      regionRef={regionRef}
     >
       <Root>
         <TabletOnly>
@@ -133,8 +129,8 @@ const MenuHomeScreen: React.FC = () => {
         </TabletOnly>
         <HomeOfferRail {...home.offers} />
         <HomeProductRail id="menu-most-ordered" title="Mais pedidos" {...home.mostOrdered} />
-        <MenuSectionList sections={home.sections} />
-        {home.sections.length === 0 && (
+        <MenuSectionList categories={home.visibleCategories} scrollerRef={scrollerRef} />
+        {home.visibleCategories.length === 0 && (
           <EmptyState icon="restaurant_menu" title={EMPTY_TITLE} description={EMPTY_DESCRIPTION} />
         )}
       </Root>

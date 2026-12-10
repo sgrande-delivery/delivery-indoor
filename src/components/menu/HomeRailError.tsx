@@ -10,19 +10,27 @@ const RAIL_ERROR_MESSAGE = 'Não foi possível carregar esta seção.';
 
 export interface HomeRailErrorProps {
   onRetry: () => void;
+  /** Abaixo de um cabeçalho de seção, que já traz o respiro de baixo: o erro encosta nele como os cards. */
+  belowHeader?: boolean;
 }
 
-const Slot = styled('div')(
-  {
-    paddingBlockStart: menuSectionMetrics.headerPaddingBlockStart,
+interface SlotProps {
+  belowHeader: boolean;
+}
+
+const Slot = styled('div', {
+  shouldForwardProp: prop => prop !== 'belowHeader',
+})<SlotProps>(
+  ({ belowHeader }) => ({
+    paddingBlockStart: belowHeader ? 0 : menuSectionMetrics.headerPaddingBlockStart,
     paddingInline: menuSectionMetrics.headerPaddingInline,
-  },
+  }),
   tabletGutter('paddingInline')
 );
 
-const HomeRailError: React.FC<HomeRailErrorProps> = ({ onRetry }) => {
+const HomeRailError: React.FC<HomeRailErrorProps> = ({ onRetry, belowHeader = false }) => {
   return (
-    <Slot>
+    <Slot belowHeader={belowHeader}>
       <InlineError message={RAIL_ERROR_MESSAGE} onRetry={onRetry} />
     </Slot>
   );
