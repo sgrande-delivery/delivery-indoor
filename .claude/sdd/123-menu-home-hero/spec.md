@@ -1,6 +1,6 @@
 # Spec — Banner, título do app e estado da cozinha na home da redesign
 
-**Status:** rascunho
+**Status:** entregue
 **Criada em:** 2026-12-10
 **Escopo:** front-end (`feat/indoor-v2`; nenhum contrato novo)
 **Issue:** [#123](https://github.com/sgrande-delivery/delivery-indoor/issues/123)

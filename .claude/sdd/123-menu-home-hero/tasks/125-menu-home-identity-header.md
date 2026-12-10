@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** [124](./124-menu-home-hero-kitchen-chip.md)
-**Status:** executada
+**Status:** shipped
 
 ## Objetivo
 
