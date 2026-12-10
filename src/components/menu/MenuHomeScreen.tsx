@@ -9,6 +9,8 @@ import { useBranding } from '@/hooks/use-branding';
 import { useQueryScreenState } from '@/hooks/use-query-screen-state';
 import { useRestaurant } from '@/hooks/use-restaurant';
 import { appShellMetrics, categoryRailMetrics, spacingScale } from '@/theme';
+import HomeHeader from './HomeHeader';
+import HomeHeaderSkeleton from './HomeHeaderSkeleton';
 import HomeOfferRail from './HomeOfferRail';
 import HomeProductRail from './HomeProductRail';
 import MenuCategoryRail from './MenuCategoryRail';
@@ -88,13 +90,24 @@ const MenuHomeScreen: React.FC = () => {
           {/* O banner monta duas vezes, um por formato, escolhido por CSS: um nó só não ocupa as duas posições sem hook de media query. */}
           <PhoneOnly>
             {branding ? (
-              <MenuHero
-                coverUrl={branding.coverMobileUrl ?? branding.coverDesktopUrl}
-                isKitchenOpen={isKitchenOpen}
-                sizes={PHONE_COVER_SIZES}
-              />
+              <>
+                <HomeHeader
+                  title={branding.title}
+                  description={branding.description}
+                  logoUrl={branding.logoThumbUrl}
+                  isKitchenOpen={isKitchenOpen}
+                />
+                <MenuHero
+                  coverUrl={branding.coverMobileUrl ?? branding.coverDesktopUrl}
+                  isKitchenOpen={isKitchenOpen}
+                  sizes={PHONE_COVER_SIZES}
+                />
+              </>
             ) : (
-              <MenuHeroSkeleton />
+              <>
+                <HomeHeaderSkeleton />
+                <MenuHeroSkeleton />
+              </>
             )}
           </PhoneOnly>
           {screen.isRefreshFailed && (

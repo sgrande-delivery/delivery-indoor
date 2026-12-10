@@ -4,6 +4,7 @@ import React from 'react';
 import { styled } from '@mui/material/styles';
 import { Skeleton } from '@/components/ui';
 import { categoryRailMetrics, controlSizes } from '@/theme';
+import HomeHeaderSkeleton from './HomeHeaderSkeleton';
 import HomeRailSkeleton from './HomeRailSkeleton';
 import MenuHeroSkeleton from './MenuHeroSkeleton';
 import PhoneOnly from './PhoneOnly';
@@ -28,6 +29,7 @@ const MenuSkeleton: React.FC = () => {
   return (
     <div aria-busy="true" aria-label={LOADING_LABEL} role="status">
       <PhoneOnly>
+        <HomeHeaderSkeleton />
         <MenuHeroSkeleton />
       </PhoneOnly>
       <ChipRow>
