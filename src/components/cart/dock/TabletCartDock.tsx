@@ -3,10 +3,10 @@
 import React, { useEffect, useState } from 'react';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { tabletPortraitShellMediaQuery } from '@/components/shell/shell-metrics';
+import { describeCartBar } from '../describe-cart-bar';
 import { useCart } from '../use-cart';
 import { useCartItemCount } from '../use-cart-item-count';
 import CartSheet from './CartSheet';
-import { describeCartBar } from './describe-cart-bar';
 import TabletCartBar from './TabletCartBar';
 
 /**

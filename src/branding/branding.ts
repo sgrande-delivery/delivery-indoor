@@ -13,7 +13,10 @@ export interface Branding {
   palette: BrandPalette;
   paletteSource: BrandingPaletteSource;
   title: string | null;
+  description: string | null;
   logoThumbUrl: string | null;
+  coverDesktopUrl: string | null;
+  coverMobileUrl: string | null;
 }
 
 function firstColor(...candidates: (string | null | undefined)[]): string | null {
@@ -49,8 +52,11 @@ export function createBranding(app: App | null, restaurant: Restaurant | null): 
       secondary: resolveColorSource(app?.secondary_color, restaurant?.secondary_color),
     },
     title: firstText(app?.title, restaurant?.name),
+    description: firstText(app?.description, restaurant?.description),
     // o slot da barra tem 36px: a miniatura da loja vem antes da imagem cheia, mas depois do logo do app
     logoThumbUrl: firstText(app?.logo_url, restaurant?.image?.imageThumbUrl, restaurant?.image?.imageUrl),
+    coverDesktopUrl: firstText(app?.cover_desktop_url, restaurant?.cover?.imageUrl),
+    coverMobileUrl: firstText(app?.cover_mobile_url, restaurant?.mobile_cover?.imageUrl),
   };
 }
 

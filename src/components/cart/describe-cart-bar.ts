@@ -1,5 +1,8 @@
 import { formatCents } from '@/helpers/money';
 
+/** `pulseKey` neste valor significa "não anime": a barra aparece parada. */
+export const STILL_PULSE_KEY = 0;
+
 export interface CartBarSummary {
   itemCount: number;
   itemsLabel: string;
