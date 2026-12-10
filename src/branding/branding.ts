@@ -18,6 +18,10 @@ export interface Branding {
   coverDesktopUrl: string | null;
   coverMobileUrl: string | null;
   siteUrl: string | null;
+  /** `false` só quando o app diz `online: false`; sem app (sem variável, 404, timeout) é `true` (RN-01, RN-02). */
+  online: boolean;
+  /** `true` só com `environment === 'test'`; ausente ou outro valor é produção (RN-02). */
+  testing: boolean;
 }
 
 export type BrandingRestaurant = Pick<Restaurant, 'name' | 'description'> &
@@ -78,5 +82,7 @@ export function createBranding(app: App | null, restaurant: BrandingRestaurant |
     coverDesktopUrl: firstText(app?.cover_desktop_url, restaurant?.cover?.imageUrl),
     coverMobileUrl: firstText(app?.cover_mobile_url, restaurant?.mobile_cover?.imageUrl),
     siteUrl: resolveSiteUrl(app?.full_subdomain),
+    online: app?.online !== false,
+    testing: app?.environment === 'test',
   };
 }
