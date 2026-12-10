@@ -3,6 +3,8 @@ import { Paginated } from './paginated';
 import { Product } from './product';
 import { Restaurant } from './restaurant';
 
+export type CategoryRestaurant = Pick<Restaurant, 'id' | 'name' | 'description' | 'url'>;
+
 export interface Category {
   id: number;
   restaurant_id: number;
@@ -18,7 +20,7 @@ export interface Category {
   has_complement: boolean;
   available_products_amount: number;
   image: Image;
-  restaurant: Restaurant;
+  restaurant: CategoryRestaurant;
 }
 
 export interface CategoryWithPaginatedProducts extends Category {

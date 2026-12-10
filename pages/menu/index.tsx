@@ -6,14 +6,16 @@ import { Category } from 'src/types/category';
 import { Typography } from '@material-ui/core';
 import Categories from 'src/components/category/Categories';
 import { Restaurant } from 'src/types/restaurant';
+import { Branding, createBranding } from 'src/branding/branding';
+import { fetchApp } from 'src/services/app';
 
 interface MenuPageProps {
   categories: Category[];
-  restaurant?: Restaurant;
+  branding?: Branding;
   error?: string;
 }
 
-const MenuPage: NextPage<MenuPageProps> = ({ categories, error, restaurant }) => {
+const MenuPage: NextPage<MenuPageProps> = ({ categories, error, branding }) => {
   if (error)
     return (
       <>
@@ -26,13 +28,13 @@ const MenuPage: NextPage<MenuPageProps> = ({ categories, error, restaurant }) =>
       </>
     );
 
-  const title = `${restaurant?.name} - Cardápio - ${restaurant?.description}`;
+  const title = `${branding?.title ?? ''} - Cardápio - ${branding?.description ?? ''}`;
 
   return (
     <>
       <Head>
         <title>{title}</title>
-        <meta name="description" content={`${restaurant?.name} - cardápio - ${restaurant?.description}`} />
+        <meta name="description" content={`${branding?.title ?? ''} - cardápio - ${branding?.description ?? ''}`} />
       </Head>
 
       <Categories categories={categories} />
@@ -54,13 +56,13 @@ export const getServerSideProps: GetServerSideProps<MenuPageProps> = async () =>
     const response = await instance.get<Category[]>('/categories');
     const categories = response.data;
 
-    const restaurantResponse = await instance.get<Restaurant>('/restaurants');
-    const restaurant = restaurantResponse.data;
+    const [restaurantResponse, app] = await Promise.all([instance.get<Restaurant>('/restaurants'), fetchApp(instance)]);
+    const branding = createBranding(app, restaurantResponse.data);
 
     return {
       props: {
         categories,
-        restaurant,
+        branding,
       },
     };
   } catch (err) {

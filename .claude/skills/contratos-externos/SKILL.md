@@ -15,7 +15,8 @@ Base `${NEXT_PUBLIC_API}` = `.../api/client/`. Header canônico **`x-restaurant-
 
 | Rota | Observação |
 |---|---|
-| `GET /restaurants` | tema, cores, `is_open`, `is_kitchen_open`, `working_hours`, `addresses` |
+| `GET /apps/{appId}` | marca do app de mesa (`NEXT_PUBLIC_APP_ID`), só com `x-restaurant-id`; 404 `app_not_found` se inexistente ou de outra loja — ver "Payload do app" |
+| `GET /restaurants` | estado da loja (`is_open`, `is_kitchen_open`), `working_hours`, `addresses` e fallback da marca |
 | `GET /categories?environment=board` | array simples de categorias |
 | `GET /categories/{url}?environment=board` | **`products` vem paginado** — objeto, não array |
 | `GET /products?environment=board&page&rows` | **paginado**; sem `environment` devolve as ofertas da entrega |
@@ -27,6 +28,20 @@ Base `${NEXT_PUBLIC_API}` = `.../api/client/`. Header canônico **`x-restaurant-
 | `POST /boardMovements/{id}/orders` | envio do pedido na `master`, validado por `OrderBaseRequest`; cai no `CreateOrderUseCase` **v1** |
 
 `/pushTokens` **não existe mais** — virou `push-tokens`.
+
+### Payload do app
+
+`GET /apps/{appId}` devolve a `ClientAppOutput` (delivery-api `daa9c8372`, `core/RestaurantApp/Application/DTO/ClientAppOutput.php`), 17 campos:
+
+```
+id, kind ('delivery' | 'mesa'), online, environment ('test' | 'production'), version
+title, description, primary_color, secondary_color        string | null
+logo_url, cover_desktop_url, cover_mobile_url, splash_url  string | null
+icon_background, splash_background   'auto' | 'white' | 'light' | 'dark' (nunca nulo, padrão 'auto')
+path, full_subdomain                 string | null — full_subdomain é `<sub>.<apex>`, sem esquema
+```
+
+App inexistente ou de outra loja responde **404** com `internal_code` `app_not_found`. Tipo em `src/types/app.ts`; a leitura é `fetchApp` (`src/services/app.ts`), que nunca rejeita, e a marca resolvida campo a campo é `createBranding` (`src/branding/branding.ts`).
 
 ### Payload da movimentação
 

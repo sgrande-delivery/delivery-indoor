@@ -4,6 +4,9 @@ import { ServerStyleSheets } from '@material-ui/core/styles';
 import axios from 'axios';
 import fs from 'fs';
 import { captureBoardSessionTokenScript } from 'src/helpers/board-session-token-capture';
+import { fetchApp } from 'src/services/app';
+import { createBranding } from 'src/branding/branding';
+import { Restaurant } from 'src/types/restaurant';
 
 type DocumentProps = {
   gaId: string;
@@ -141,28 +144,24 @@ MyDocument.getInitialProps = async ctx => {
     },
   });
 
-  const response = await api.get('restaurants');
+  const [response, app] = await Promise.all([
+    api.get<Restaurant & { manifest?: unknown }>('restaurants'),
+    fetchApp(api),
+  ]);
   const { configs } = response.data;
-  const restaurant = response.data;
+  const branding = createBranding(app, response.data);
 
   // manifest.json for PWA
   const manifest = JSON.stringify({
-    short_name: restaurant.name,
-    name: restaurant.name,
-    description: restaurant.description,
+    short_name: branding.title,
+    name: branding.title,
+    description: branding.description,
     lang: 'pt-BR',
-    icons: [
-      {
-        src: restaurant.image.imageUrl,
-        sizes: '512x512',
-        type: 'image/png',
-        // purpose: 'maskable',
-      },
-    ],
+    icons: branding.logoUrl ? [{ src: branding.logoUrl, sizes: '512x512', type: 'image/png' }] : [],
     start_url: '/',
     display: 'standalone',
-    theme_color: restaurant.primary_color,
-    background_color: restaurant.primary_color,
+    theme_color: branding.palette.primary,
+    background_color: branding.palette.primary,
     gcm_sender_id: '103953800507',
   });
 
@@ -175,7 +174,7 @@ MyDocument.getInitialProps = async ctx => {
 
   return {
     ...initialProps,
-    themeColor: response.data.primary_color,
+    themeColor: branding.palette.primary,
     manifest: response.data.manifest,
     gaId: configs.google_analytics_id,
     pixelId: configs.facebook_pixel_id,

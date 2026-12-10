@@ -1,12 +1,13 @@
 import { createTheme } from '@material-ui/core';
+import { DEFAULT_PRIMARY_COLOR, DEFAULT_SECONDARY_COLOR } from 'src/branding/branding';
 
 const theme = createTheme({
   palette: {
     primary: {
-      main: '#f0592a',
+      main: DEFAULT_PRIMARY_COLOR,
     },
     secondary: {
-      main: '#4b4b4d',
+      main: DEFAULT_SECONDARY_COLOR,
       contrastText: '#fff',
     },
   },

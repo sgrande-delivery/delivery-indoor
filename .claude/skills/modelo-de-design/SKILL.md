@@ -7,7 +7,7 @@ description: De onde vem o visual do app de mesa — o tema em src/theme/, o des
 
 ## A ordem das fontes
 
-1. **O tema e os primitivos, em código** — `src/theme/` e `src/components/ui/`, na branch `feat/indoor-v2`, portados do `delivery-client` (`feat/app-v2@c2e52d59`) sem reescrita. É o que roda: cor, fonte, raio, altura e a anatomia de cada componente saem daqui, e se algo abaixo divergir, **vale o código**. Na `master` isso não existe: lá o tema é o `src/theme-v4.ts` do app v1.
+1. **O tema e os primitivos, em código** — `src/theme/` e `src/components/ui/`, na branch `feat/indoor-v2`, portados do `delivery-client` (`feat/app-v2@c2e52d59`) sem reescrita. É o que roda: cor, fonte, raio, altura e a anatomia de cada componente saem daqui, e se algo abaixo divergir, **vale o código**. Na `master` isso não existe: lá o tema é o `src/theme.ts` mais `src/helpers/createTheme.js`.
 2. **O design system versionado** — `.claude/design-system/tokens.json`, o espelho dos tokens com a nota de uso de cada um, mais a página `Brasa Punch - Design System` do canvas, que tem a anatomia desenhada (botão, campo, chip, card, navegação, skeleton, toast, empty state, telas de erro) e o mapa para o `createTheme`. Serve para ler tokens sem abrir o código, e é de onde um protótipo novo parte.
 3. **O protótipo da feature** — o canvas linkado no `spec.md`, na seção "Referência de design". Diz layout, hierarquia, copy e estados **daquela** tela. **Não é fonte de cor, fonte ou espaçamento:** isso ele herda do design system. As duas telas próprias deste app são `Brasa Punch Indoor - Conta da Mesa` e `Brasa Punch Indoor - Carrinho`.
 
@@ -29,7 +29,7 @@ Terminado, **linke o protótipo na spec**, na seção "Referência de design", e
 
 ## Valores que mais se erram
 
-- **A cor da marca não é fixa.** `primary.main` vem de `restaurant.primary_color` em runtime (`GET /restaurants`); `#FF5A1F` é o valor do tenant de referência do design ("Topezeira") e serve de fallback. Hardcodar a laranja quebra todo restaurante que não é o de teste. Vale igual para a secundária.
+- **A cor da marca não é fixa.** `primary.main` vem em runtime do app (`GET /apps/{id}`), com fallback para o restaurante (`GET /restaurants`) e depois para o padrão da stack, `DEFAULT_PRIMARY_COLOR`: `#f0592a` na `master` e `#FF5A1F` na `feat/indoor-v2`, que é o valor do tenant de referência do design ("Topezeira"). Hardcodar a laranja quebra todo restaurante que não é o de teste. Vale igual para a secundária.
 - **Há três níveis de texto, não dois:** `ink` (#1C1714), `muted` (#A98F76) e `label` (#85705C), o terceiro usado em rótulo de seção e subtítulo de opção. Trocar `label` por `muted` apaga hierarquia que o design tem.
 - **Dinheiro tem duas unidades no mesmo app.** A conta da mesa (contrato v1) é **float em real**; o catálogo e o carrinho v2 são **inteiro em centavos**. Misturar erra por 100× e passa no `tsc`.
 - **Nenhum alvo de toque abaixo de 44px.** O tablet é compartilhado e manuseado na mesa.

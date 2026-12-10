@@ -112,10 +112,10 @@ Os pontos 2 a 8 passam a ler `state.branding`, e cada um mantém do restaurante 
 
 | # | Task | Branch | Issue | Arquivo | Depende de | Status |
 |---|------|--------|-------|---------|------------|--------|
-| 01 | Leitura do app, marca resolvida campo a campo e tema com as cores do app | `master` | — | — | — | a especificar |
-| 02 | Logo, nome, descrição e capas do app nas telas | `master` | — | — | 01 | a especificar |
-| 03 | Marca do app no que o servidor renderiza: título, `og:*`, `theme-color` e manifest | `master` | — | — | 01 | a especificar |
-| 04 | Marca do app na redesign: cores, barra do tablet, conta e carrinho | `feat/indoor-v2` | — | — | — | a especificar |
+| 01 | Leitura do app, marca resolvida campo a campo e tema com as cores do app | `master` | [#114](https://github.com/sgrande-delivery/delivery-indoor/issues/114) | [114-branding-app-fetch-theme.md](./tasks/114-branding-app-fetch-theme.md) | — | shipped |
+| 02 | Logo, nome, descrição e capas do app nas telas | `master` | [#115](https://github.com/sgrande-delivery/delivery-indoor/issues/115) | [115-branding-screens.md](./tasks/115-branding-screens.md) | 01 | shipped |
+| 03 | Marca do app no que o servidor renderiza: título, `og:*`, `theme-color` e manifest | `master` | [#116](https://github.com/sgrande-delivery/delivery-indoor/issues/116) | [116-branding-server-metadata.md](./tasks/116-branding-server-metadata.md) | 01 | shipped |
+| 04 | Marca do app na redesign: cores, barra do tablet, conta e carrinho | `feat/indoor-v2` | [#117](https://github.com/sgrande-delivery/delivery-indoor/issues/117) | `117-v2-app-branding.md`, na `feat/indoor-v2` | — | executada |
 
 Status: `a especificar` → `pendente` → `executada` → `shipped`.
 
@@ -145,3 +145,14 @@ Status: `a especificar` → `pendente` → `executada` → `shipped`.
 - **Cor do restaurante fora do formato hex** (RN-03, decisão pendente 3).
 - **Uma requisição a mais por renderização no servidor.** O `_document` roda em toda renderização de servidor, e o cardápio e a categoria são `getServerSideProps`. Cada uma passa a fazer `/apps/{id}` além de `/restaurants`, em paralelo. O client faz o mesmo no `loadBoot`.
 - **`public/manifest.json` gravado em disco** (RN-05): ainda não se mediu quando o arquivo é regravado em produção na Vercel. A `03` mede.
+
+## Aprendizados que valem para as próximas tasks
+
+- **`fetchApp` não pode formatar o erro com `String(error)`.** Um objeto sem `toString` faz o `String()` lançar dentro do `catch`, e o `fetchApp` rejeita. No `_document` (#116) isso vira 500. As duas stacks usam `message` do `Error`, a própria string, ou "erro sem mensagem" (review da #114).
+- **Releitura na volta da conexão (v2).** O `markOnline` chama `refetchQueries({ type: 'active' })`, que ignora o `staleTime: Infinity`. Como o `fetchApp` devolve `null` em vez de rejeitar, uma releitura que falha apagaria o app do cache. O `queryFn` do `useApp` cai no dado em cache quando a leitura volta `null` (review da #117). A releitura em si foi aceita, como a do `/restaurants`.
+- **Dado de teste local.** O banco de dev não tinha app `kind = 'mesa'`. Para validar, foi criado `0193f0a1-1120-7000-8000-000000000112` (restaurante 1, `#1565c0`/`#2e7d32`, "Mesa QA 112", logo e capas de outra loja). O app de outra loja para o 404 é `01a01145-c8f7-715b-9bb9-f7d47ff0e9b9`, e a mesa aberta é `88d619b7-d94f-445c-9d3d-cd6dbc30fa1f`. O registro de teste só existe no banco local.
+- **Medir a cor na `master`.** O Material-UI v4 não expõe variável CSS. A medida que funcionou foi contar as ocorrências de cada hex (e do `rgb` correspondente) no texto dos `<style>` do JSS, por quadro para a RN-09 (`/tmp/i112/pw/v1.cjs`).
+- **`next build` e `next dev` sempre com `NEXT_PUBLIC_API` local.** O `.env.production` aponta para a produção de verdade, e o `.env.development` copiado aponta para `localhost:80` e o restaurante 18.
+- **Pré-checagem da decisão pendente 3:** as 8 lojas manuais servem primária e secundária em hex (medido em 2026-12-08, registrado na #114). Nenhuma muda de cor com a RN-03.
+- **`fetchApp` com timeout de 5 s, nas duas stacks.** Sem ele, um `/apps` que segura a conexão quebra o `next build` por timeout da geração estática e trava o SSR (medido na review da #116 com um proxy que segura só o `/apps/`). Com ele, a carga sai com a marca do restaurante. O `/restaurants` continua sem timeout, como sempre esteve.
+- **Manifest em produção (RN-05), medido em 2026-12-08:** a Vercel serve `/manifest.json` como arquivo estático do deploy (`x-matched-path: /manifest.json`, ETag fixo, `x-vercel-cache: HIT`). O conteúdo é o que o `_document` gravou em `public/` durante o `next build`; a gravação em runtime (SSR e regeneração ISR, que localmente regravam o arquivo) não chega ao arquivo servido. Uma troca de marca no app só chega ao manifest no próximo deploy. Afeta só o PWA instalado (nome, ícone, cores), não a tela nem o `<head>`.

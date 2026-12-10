@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
+import { createBranding } from 'src/branding/branding';
 import { createTheme } from 'src/helpers/createTheme';
 import { moneyFormat } from 'src/helpers/numberFormat';
 import { api } from 'src/services/api';
+import { fetchApp } from 'src/services/app';
+import { setBranding } from 'src/store/redux/modules/branding/actions';
 import { setRestaurant } from 'src/store/redux/modules/restaurant/actions';
 import { Restaurant } from 'src/types/restaurant';
 import reactGA from 'react-ga';
@@ -19,29 +22,40 @@ export function useFecthRestaurant(): UseFetchRestaurant {
   useEffect(() => {
     setLoading(true);
 
-    api
+    const restaurantRequest = api
       .get<Restaurant>('/restaurants')
-      .then(response => {
-        const restaurant = response.data;
-        const { configs } = restaurant;
+      .then(response => response.data)
+      .catch(() => {
+        console.log('Erro ao carregar os dados do restaurante');
+        return null;
+      });
 
-        dispatch(
-          setRestaurant({
-            ...restaurant,
-            configs: {
-              ...restaurant.configs,
-              formattedTax: moneyFormat(restaurant.configs.tax_value),
-              formattedOrderMinimumValue: moneyFormat(restaurant.configs.order_minimum_value),
-            },
-          })
-        );
+    Promise.all([restaurantRequest, fetchApp(api)])
+      .then(([restaurant, app]) => {
+        const branding = createBranding(app, restaurant);
 
-        setTheme(createTheme(restaurant.primary_color, restaurant.secondary_color));
+        dispatch(setBranding(branding));
+        setTheme(createTheme(branding.palette.primary, branding.palette.secondary));
 
-        if (configs.google_analytics_id) {
-          reactGA.initialize(restaurant.configs.google_analytics_id);
-          reactGA.set({ page: window.location.pathname });
-          reactGA.pageview(window.location.pathname);
+        if (restaurant) {
+          const { configs } = restaurant;
+
+          dispatch(
+            setRestaurant({
+              ...restaurant,
+              configs: {
+                ...restaurant.configs,
+                formattedTax: moneyFormat(restaurant.configs.tax_value),
+                formattedOrderMinimumValue: moneyFormat(restaurant.configs.order_minimum_value),
+              },
+            })
+          );
+
+          if (configs.google_analytics_id) {
+            reactGA.initialize(restaurant.configs.google_analytics_id);
+            reactGA.set({ page: window.location.pathname });
+            reactGA.pageview(window.location.pathname);
+          }
         }
       })
       .catch(() => {
