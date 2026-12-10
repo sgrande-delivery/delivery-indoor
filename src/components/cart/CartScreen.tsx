@@ -32,7 +32,7 @@ const Footer = styled('footer')(({ theme }) => ({
   gap: sendMetrics.footerGap,
   paddingBlockStart: cartFooterMetrics.paddingBlockStart,
   paddingInline: cartFooterMetrics.paddingInline,
-  paddingBlockEnd: cartFooterMetrics.paddingBlockEnd,
+  paddingBlockEnd: `max(${cartFooterMetrics.paddingBlockEnd}px, env(safe-area-inset-bottom))`,
   borderBlockStart: `${cartFooterMetrics.borderWidth}px solid ${theme.vars.palette.surface.line}`,
   backgroundColor: theme.vars.palette.surface.card,
 }));

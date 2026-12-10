@@ -8,7 +8,7 @@ import {
   SEARCH_ROUTE,
 } from '@/routes/app-routes';
 
-export type ShellTabKey = 'menu' | 'search' | 'cart' | 'board';
+export type ShellTabKey = 'menu' | 'search' | 'board';
 
 export type ShellFormat = 'phone' | 'tablet';
 
@@ -23,8 +23,7 @@ export interface ShellTab {
 
 export const shellTabs: readonly ShellTab[] = [
   { key: 'menu', label: 'Cardápio', icon: 'restaurant_menu', href: HOME_ROUTE, isAvailable: true },
-  { key: 'search', label: 'Busca', icon: 'search', href: SEARCH_ROUTE, isAvailable: true },
-  { key: 'cart', label: 'Sacola', icon: 'shopping_bag', href: CART_ROUTE, isAvailable: true },
+  { key: 'search', label: 'Buscar', icon: 'search', href: SEARCH_ROUTE, isAvailable: true },
   { key: 'board', label: 'Conta', icon: 'receipt_long', href: BOARD_ROUTE, isAvailable: true },
 ];
 
@@ -48,7 +47,7 @@ export function resolveActiveTab(pathname: string, format: ShellFormat): ShellTa
   }
 
   if (pathname === CART_ROUTE) {
-    return format === 'phone' ? 'cart' : 'menu';
+    return 'menu';
   }
 
   if (pathname === HOME_ROUTE || isInTree(pathname, MENU_ROUTE)) {
@@ -58,7 +57,10 @@ export function resolveActiveTab(pathname: string, format: ShellFormat): ShellTa
   return undefined;
 }
 
-/** A página de pagamento do celular é o fluxo inteiro: a navegação inferior sai e o rodapé da página ocupa a borda. */
+/**
+ * Pagamento e sacola do celular são fluxos com saída própria em todo estado: a navegação inferior sai, e quem encosta
+ * na borda inferior da página passa a responder pela safe area que ela consumia.
+ */
 export function hidesPhoneNav(pathname: string): boolean {
-  return pathname === BOARD_PAYMENT_ROUTE;
+  return pathname === BOARD_PAYMENT_ROUTE || pathname === CART_ROUTE;
 }

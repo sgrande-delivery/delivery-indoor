@@ -59,7 +59,7 @@ const Actions = styled('div')({
   gap: sentMetrics.panel.actionsGap,
   paddingBlockStart: sentMetrics.panel.actionsPaddingBlockStart,
   paddingInline: sentMetrics.panel.actionsPaddingInline,
-  paddingBlockEnd: sentMetrics.panel.actionsPaddingBlockEnd,
+  paddingBlockEnd: `max(${sentMetrics.panel.actionsPaddingBlockEnd}px, env(safe-area-inset-bottom))`,
 });
 
 /** A confirmação do celular: a tela inteira, com o caminho para a conta e o de volta ao cardápio. */
