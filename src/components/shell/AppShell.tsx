@@ -3,6 +3,7 @@
 import React, { createContext, PropsWithChildren, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { styled } from '@mui/material/styles';
+import AppTestingNotice from '@/components/app-testing/AppTestingNotice';
 import CartColumn from '@/components/cart/dock/CartColumn';
 import { isCartDockRoute } from '@/components/cart/dock/cart-dock-routes';
 import TabletCartDock from '@/components/cart/dock/TabletCartDock';
@@ -193,6 +194,7 @@ const AppShell: React.FC<PropsWithChildren> = ({ children }) => {
             action={<ConnectedWaiterCallButton collapsible />}
           />
         </TopBarSlot>
+        <AppTestingNotice />
         <OfflineBanner />
         <Frame>
           <Workspace>

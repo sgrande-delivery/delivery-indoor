@@ -3,6 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import { styled } from '@mui/material/styles';
+import AppTestingBadge from '@/components/app-testing/AppTestingBadge';
 import { fontFamilies, homeHeaderMetrics, pxToRem } from '@/theme';
 
 const LOGO_SIZES = `${homeHeaderMetrics.logoSize}px`;
@@ -67,7 +68,6 @@ const Text = styled('div')({
   lineHeight: homeHeaderMetrics.textLineHeight,
 });
 
-// Continua `flex` com `gap` mesmo sem o selo do client, para um sync futuro não reestruturar a linha.
 const NameRow = styled('div')({
   display: 'flex',
   alignItems: 'center',
@@ -93,8 +93,8 @@ const Description = styled('div')(({ theme }) => ({
  * O cabeçalho de identidade da home, só no celular, e quem o esconde no tablet é o `PhoneOnly` do
  * pai: lá a `TableTopBar` já mostra o logo e o nome. O logo é a miniatura da marca, sem `priority` —
  * com o cabeçalho em `display: none` no tablet, a imagem não pode ser baixada lá. O anel tem três
- * estados: verde com a cozinha aberta, vermelho com ela fechada e neutro quando não se sabe. Não há
- * selo de teste (o do client não existe aqui).
+ * estados: verde com a cozinha aberta, vermelho com ela fechada e neutro quando não se sabe. O selo `Teste`
+ * ao lado do nome só monta em app em testes.
  *
  * O nome é o `<h1>` da página, e a imagem vai com `alt=""` porque o nome está ao lado. Sem `logoUrl`
  * o círculo fica vazio, sem placeholder; sem `title` ou `description`, a linha respectiva não monta.
@@ -109,6 +109,7 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({ title, description, logoUrl, is
         {title && (
           <NameRow>
             <Name>{title}</Name>
+            <AppTestingBadge />
           </NameRow>
         )}
         {description && <Description>{description}</Description>}
