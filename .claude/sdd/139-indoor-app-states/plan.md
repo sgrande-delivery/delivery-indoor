@@ -47,7 +47,7 @@ Nenhum contrato novo: `GET /apps/{NEXT_PUBLIC_APP_ID}` já devolve `online` e `e
 | 01 | Tela de fora do ar no lugar do app quando `online` é `false` | `master` | [#140](https://github.com/sgrande-delivery/delivery-indoor/issues/140) | [140-app-offline-screen.md](./tasks/140-app-offline-screen.md) | — | shipped |
 | 02 | Faixa, selo e aviso de primeiro acesso do app em testes | `master` | — | — | 01 · PR #119 | a especificar |
 | 03 | Tela de fora do ar no lugar do app quando `online` é `false` | `feat/indoor-v2` | [#141](https://github.com/sgrande-delivery/delivery-indoor/issues/141) | [141-v2-app-offline-screen.md](./tasks/141-v2-app-offline-screen.md) | — | shipped |
-| 04 | Faixa, selo e aviso de primeiro acesso do app em testes | `feat/indoor-v2` | — | — | 03 | a especificar |
+| 04 | Faixa, selo e aviso de primeiro acesso do app em testes | `feat/indoor-v2` | [#143](https://github.com/sgrande-delivery/delivery-indoor/issues/143) | [143-v2-app-testing-notice.md](./tasks/143-v2-app-testing-notice.md) | 03 | shipped |
 
 Status: `a especificar` → `pendente` → `executada` → `shipped`.
 
@@ -69,4 +69,5 @@ A 02 tem uma dependência a mais: o **PR #119** (task 115 da #112, logo e nome d
 - **O `/board` desconecta, mas o WebSocket não fecha.** O `/client` do `RestaurantStateListener` fica acima do portão e divide o mesmo Manager do socket.io. Prove a saída do namespace pelo log do stub, não pelo `close` do WebSocket (validação da #141).
 - **O toast "Conexão restabelecida" aparece por cima da tela de fora do ar da v2**, mas não cobre o `powered by`: fica 38 a 40 px acima dele, nos três formatos. Está como follow-up baixo na #141.
 - **`text-wrap: balance` no título e no corpo das telas de estado.** O nome do tenant varia, e sem isso a última linha fica com uma palavra só. Vale para o aviso de testes das tasks 02 e 04.
+- **O aviso de testes e o modal do produto abrem juntos** com `/?session=<A>&product=<id>`. Na v2, os dois são `role="dialog"` com `z-index` 1300, e o aviso fica por cima por vir depois no DOM: o primeiro `Esc` fecha o aviso, e o segundo fecha o produto e limpa o `?product=` (validação da #143). A task 02 precisa conferir a mesma ordem com o `Dialog` do MUI v4.
 - **Stub de socket para validar sem o `delivery-socket-api`:** `~/workspace/sgrande-delivery/.qa-evidence/139-indoor-app-states/scripts/socket-stub.js`, na porta 3463, com `NEXT_PUBLIC_SOCKET=http://127.0.0.1:3463`. Ele loga connect, disconnect e os eventos recebidos.
