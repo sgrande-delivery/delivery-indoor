@@ -3,6 +3,9 @@
 import React, { useState } from 'react';
 import { styled } from '@mui/material/styles';
 import AppOffline from '@/components/app-offline/AppOffline';
+import AppTestingBadgeView from '@/components/app-testing/AppTestingBadgeView';
+import AppTestingBanner from '@/components/app-testing/AppTestingBanner';
+import AppTestingSheet from '@/components/app-testing/AppTestingSheet';
 import ErrorHomeAction from '@/components/error/ErrorHomeAction';
 import InlineError from '@/components/error/InlineError';
 import RouteErrorState from '@/components/error/RouteErrorState';
@@ -61,6 +64,11 @@ const OfflineFrame = styled('div')(({ theme }) => ({
   borderRadius: 12,
 }));
 
+const TestingBannerFrame = styled('div')({
+  inlineSize: '100%',
+  maxInlineSize: 420,
+});
+
 const Note = styled('p')(({ theme }) => ({
   margin: 0,
   fontSize: 12.5,
@@ -73,6 +81,7 @@ const StatesSandbox: React.FC = () => {
   const { query, reload } = useSandboxQuery();
   const screen = useQueryScreenState(query);
   const [isBusy, setIsBusy] = useState(false);
+  const [isNoticeOpen, setIsNoticeOpen] = useState(false);
 
   useOfflineBannerMessage(
     query.data === undefined ? null : `Esta é a conta de ${formatClockTime(query.dataUpdatedAt)}. (sandbox)`
@@ -186,6 +195,18 @@ const StatesSandbox: React.FC = () => {
             <AppOffline title={null} logoUrl={null} />
           </OfflineFrame>
         </Row>
+      </Section>
+
+      <Section>
+        <Heading>App em testes</Heading>
+        <TestingBannerFrame>
+          <AppTestingBanner onLearnMore={() => setIsNoticeOpen(true)} />
+        </TestingBannerFrame>
+        <AppTestingBadgeView />
+        <Button variant="neutral" onClick={() => setIsNoticeOpen(true)}>
+          abrir o aviso
+        </Button>
+        <AppTestingSheet open={isNoticeOpen} onClose={() => setIsNoticeOpen(false)} />
       </Section>
     </Root>
   );
