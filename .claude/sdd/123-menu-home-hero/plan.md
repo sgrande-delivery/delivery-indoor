@@ -64,7 +64,7 @@ As referências de linha são da `origin/feat/indoor-v2` `081fc35` e, no client,
 | # | Task | Issue | Arquivo | Depende de | Status |
 |---|------|-------|---------|------------|--------|
 | 01 | Capas e descrição na marca resolvida, e o banner da home com o chip da cozinha (celular e tablet, com skeleton) | [#124](https://github.com/sgrande-delivery/delivery-indoor/issues/124) | [124-menu-home-hero-kitchen-chip.md](./tasks/124-menu-home-hero-kitchen-chip.md) | — | shipped |
-| 02 | Cabeçalho de identidade no celular: logo com anel do estado da cozinha, título e descrição do app (com skeleton) | [#125](https://github.com/sgrande-delivery/delivery-indoor/issues/125) | [125-menu-home-identity-header.md](./tasks/125-menu-home-identity-header.md) | 01 | pendente |
+| 02 | Cabeçalho de identidade no celular: logo com anel do estado da cozinha, título e descrição do app (com skeleton) | [#125](https://github.com/sgrande-delivery/delivery-indoor/issues/125) | [125-menu-home-identity-header.md](./tasks/125-menu-home-identity-header.md) | 01 | executada |
 
 Status: `a especificar` → `pendente` → `executada` → `shipped`.
 

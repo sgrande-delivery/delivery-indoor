@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** [124](./124-menu-home-hero-kitchen-chip.md)
-**Status:** pendente
+**Status:** executada
 
 ## Objetivo
 
@@ -136,4 +136,58 @@ Não há suíte automatizada. O ambiente é o da 124: API local na 8095, restaur
 
 ## Branch
 
-`task/125-menu-home-identity-header`, base sugerida: `task/124-menu-home-hero-kitchen-chip`, com os commits locais da 124, enquanto ela não mergear na `feat/indoor-v2`.
+`task/125-menu-home-identity-header`, cortada de `task/124-menu-home-hero-kitchen-chip` (`c793d61`, commits locais da 124, sem push) em 2026-12-10, no checkout normal.
+
+## Implementação
+
+**Concluída em:** 2026-12-10
+
+### Camadas tocadas
+
+- `src/components/menu/HomeHeader.tsx` (novo): tradução do `HomeHeader` do client. Props `title`, `description`, `logoUrl`, `isKitchenOpen`; anel de três estados (`success.main`, `error.main`, `surface.line`); `Image` com `fill`, `sizes` e `alt=""`, sem `priority`; `h1`; `NameRow` flex mantida, sem `AppTestingBadge`.
+- `src/components/menu/HomeHeaderSkeleton.tsx` (novo): port do client como está.
+- `src/components/menu/MenuHomeScreen.tsx`: no `<PhoneOnly>` do `header`, `HomeHeader` antes do `MenuHero` (ou `HomeHeaderSkeleton` antes do `MenuHeroSkeleton` com `branding === null`). `TabletOnly` intacto.
+- `src/components/menu/MenuSkeleton.tsx`: `HomeHeaderSkeleton` antes do `MenuHeroSkeleton` no `<PhoneOnly>`.
+
+### Decisões que tomei por conta própria
+
+- O estado do anel é resolvido com `if/else` dentro do `styled`, em vez de ternário aninhado, pela regra de legibilidade.
+- Prop do `LogoFrame` chamada `isKitchenOpen`, filtrada por `shouldForwardProp`.
+- O comentário do `NameRow` fica no próprio arquivo, sobre o sync com o client.
+
+### Verificação
+
+- `npx next typegen && npx tsc --noEmit`: sem erros.
+- `npx eslint src app scripts`: sem erros (só o aviso de versão do React do plugin).
+- `next dev`/`next build` e o roteiro no navegador não foram rodados, a pedido.
+
+### Verificação do orquestrador (2026-12-10)
+
+- `npx next typegen && npx tsc --noEmit`: exit 0.
+- `npx eslint src app scripts`: exit 0, só com o aviso de versão do `eslint-plugin-react`.
+- `NEXT_PUBLIC_RESTAURANT_ID=1 NEXT_PUBLIC_RESTAURANT_UUID=38691b7e-… NEXT_PUBLIC_API=http://127.0.0.1:8095/api/client/ npx next build`: compilou as 12 de 12 páginas estáticas, e nenhum `api.sgrande.delivery` apareceu no `.next/static`.
+- Review (`code-reviewer-typescript`): aprovado, sem achado médio ou alto. Endossou as duas decisões acima. O nit do JSDoc do `HomeHeaderSkeleton` foi corrigido pelo orquestrador: a frase passou a dizer "enquanto a marca não resolveu".
+
+### Validação no navegador (2026-12-10)
+
+O ambiente é o mesmo da 124: `next dev` na 3461, a API local na 8095, o app de mesa temporário "Mesa QA 123" e o stub de socket na 3463. Os fallbacks foram testados com `page.route` reescrevendo o `/apps/**` e o `/restaurants`.
+
+| Roteiro | Resultado |
+|---|---|
+| 1. Celular, cozinha aberta | De cima para baixo: o logo do app (`163854…jpg`) num quadro de 50 × 50 (46 mais o anel de 2), com o anel `rgb(31,164,99)` (`success`), o `h1` "Mesa QA 123" em Bricolage Grotesque 24px e a descrição do app em `muted`. Depois vêm o banner e a trilha |
+| 2. Fechar e reabrir pelo socket | O anel e o chip fecham juntos (`rgb(225,29,42)`) e voltam, sem recarga. Vídeo `125-anel-e-chip-celular.mp4` |
+| 3. `/restaurants` com 500 | Anel neutro em `rgb(206,224,248)` (`surface.line` da marca resolvida). Título e descrição do app continuam na tela |
+| 4. Fallbacks | **Sem logo no app:** entra a imagem do restaurante (`182445…png`; o `imageThumbUrl` dele é `null`). **Descrição do app só com espaços:** entra a descrição do restaurante. **Sem logo nos dois:** o círculo fica vazio, sem `<img>`. **Sem título nos dois:** nenhum `h1`, e a descrição sobe ao lado do círculo. **Sem descrição nos dois:** a linha some |
+| 5. Tablet deitado e em pé | Nenhum `h1` visível. O único `<header>` é o da `TableTopBar`. Nenhum `/_next/image` do logo foi pedido, e a barra usa `<img>` cru |
+| 6. Respiro | Topo → quadro do logo: 8. O cabeçalho mede 64 (8 + 50 + 6). Cabeçalho → banner: 4. Banner → trilha: 14, medido na 124 |
+| 7. Marca pendente | Com o `/restaurants` atrasado: o círculo de 50 e as duas barras ficam acima do retângulo do banner |
+| 8. Escuro | `h1` em `rgb(240,242,245)`, descrição em `rgb(160,165,172)` e círculo em `card` escuro |
+| 9. Acessibilidade | Há um `h1` só no celular, e o logo tem `alt=""` |
+
+### Correções aplicadas em review
+
+- `src/components/menu/HomeHeader.tsx`, JSDoc do componente: voltou o porquê do `alt=""` ("o nome está ao lado"), que o client tem e a tradução tinha perdido. Ele protege a imagem de uma "correção de acessibilidade" que daria ao logo um nome repetido. O JSDoc também passa a dizer que quem esconde o cabeçalho no tablet é o `PhoneOnly` do pai, porque o motivo do "sem `priority`" depende disso. Só comentário, sem mudança de código.
+
+## Follow-ups identificados em review
+
+Nenhum. O que falta é o `next build` e o roteiro no navegador, que são condição para o commit e não pendência a adiar.
