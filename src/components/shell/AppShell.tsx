@@ -152,7 +152,8 @@ const AppShell: React.FC<PropsWithChildren> = ({ children }) => {
     isLoading: branding === null,
   };
 
-  // O cromo inferior em `display: none` (tablet ou "sem mesa") mede 0 e o toast desce para a borda.
+  // O cromo inferior em `display: none` (tablet, "sem mesa", sacola e pagamento do celular) mede 0, e o toast desce
+  // até a safe area. `max()`, e não soma: com a navegação visível, a medida já carrega a safe area.
   useEffect(() => {
     if (!chromeBlock) {
       return undefined;
@@ -162,7 +163,10 @@ const AppShell: React.FC<PropsWithChildren> = ({ children }) => {
     const block = chromeBlock;
 
     function publish(): void {
-      root.style.setProperty(CHROME_BOTTOM_INSET_VAR, `${block.getBoundingClientRect().height}px`);
+      root.style.setProperty(
+        CHROME_BOTTOM_INSET_VAR,
+        `max(${block.getBoundingClientRect().height}px, env(safe-area-inset-bottom))`
+      );
     }
 
     publish();
