@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { styled } from '@mui/material/styles';
+import AppOffline from '@/components/app-offline/AppOffline';
 import ErrorHomeAction from '@/components/error/ErrorHomeAction';
 import InlineError from '@/components/error/InlineError';
 import RouteErrorState from '@/components/error/RouteErrorState';
@@ -16,6 +17,9 @@ import { useSandboxQuery } from './use-sandbox-query';
 
 const PAY_OFFLINE_NOTE = 'Pagamento pelo app indisponível sem conexão. O garçom fecha a conta no caixa.';
 const LOADING_BUTTON_MS = 2000;
+// o `next/image` só aceita o bucket da marca; o data URI dispensa rede e vale como logo de exemplo
+const OFFLINE_LOGO_URL =
+  "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' fill='%23FF5A1F'/><circle cx='48' cy='48' r='22' fill='%23fff'/></svg>";
 
 const Root = styled('div')(({ theme }) => ({
   display: 'flex',
@@ -46,6 +50,16 @@ const Row = styled('div')({
   flexWrap: 'wrap',
   gap: 12,
 });
+
+const OfflineFrame = styled('div')(({ theme }) => ({
+  position: 'relative',
+  blockSize: 640,
+  inlineSize: '100%',
+  maxInlineSize: 420,
+  overflow: 'hidden',
+  border: `1px solid ${theme.vars.palette.surface.line}`,
+  borderRadius: 12,
+}));
 
 const Note = styled('p')(({ theme }) => ({
   margin: 0,
@@ -157,6 +171,21 @@ const StatesSandbox: React.FC = () => {
           Pagar conta
         </Button>
         {isOffline && <Note>{PAY_OFFLINE_NOTE}</Note>}
+      </Section>
+
+      <Section>
+        <Heading>App fora do ar</Heading>
+        <Row>
+          <OfflineFrame>
+            <AppOffline title="Brasa Punch" logoUrl={OFFLINE_LOGO_URL} />
+          </OfflineFrame>
+          <OfflineFrame>
+            <AppOffline title="Brasa Punch" logoUrl={null} />
+          </OfflineFrame>
+          <OfflineFrame>
+            <AppOffline title={null} logoUrl={null} />
+          </OfflineFrame>
+        </Row>
       </Section>
     </Root>
   );
