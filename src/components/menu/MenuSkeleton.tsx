@@ -5,6 +5,9 @@ import { styled } from '@mui/material/styles';
 import { Skeleton } from '@/components/ui';
 import { categoryRailMetrics, controlSizes } from '@/theme';
 import HomeRailSkeleton from './HomeRailSkeleton';
+import MenuHeroSkeleton from './MenuHeroSkeleton';
+import PhoneOnly from './PhoneOnly';
+import TabletOnly from './TabletOnly';
 import { tabletGutter } from './tablet-gutter';
 
 const LOADING_LABEL = 'Carregando o cardápio';
@@ -24,11 +27,17 @@ const ChipRow = styled('div')(
 const MenuSkeleton: React.FC = () => {
   return (
     <div aria-busy="true" aria-label={LOADING_LABEL} role="status">
+      <PhoneOnly>
+        <MenuHeroSkeleton />
+      </PhoneOnly>
       <ChipRow>
         {CHIP_WIDTHS.map(width => (
           <Skeleton key={width} width={width} height={controlSizes.md.height} radius={controlSizes.md.height} />
         ))}
       </ChipRow>
+      <TabletOnly>
+        <MenuHeroSkeleton />
+      </TabletOnly>
       <HomeRailSkeleton compact />
       <HomeRailSkeleton />
     </div>
