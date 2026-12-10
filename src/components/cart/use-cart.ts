@@ -44,6 +44,10 @@ export function useCart(): UseCart {
   const query = useQuery({
     queryKey: typeof cartId === 'string' ? cartQueryKey(cartId) : [CART_QUERY_KEY],
     queryFn: typeof cartId === 'string' ? () => fetchStoredCart(cartId) : skipToken,
+    // Fora do cardápio ninguém observa a sacola, e depois do `gcTime` padrão ela sairia do cache: na volta, a barra do
+    // celular (a única porta para a sacola ali) esperaria uma nova leitura, e uma falha nela a deixaria sumida. Quem
+    // descarta a sacola enviada é o `removeQueries` do envio.
+    gcTime: Infinity,
   });
 
   function resolveCart(): Cart | null | undefined {
