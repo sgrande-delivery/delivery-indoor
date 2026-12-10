@@ -6,6 +6,7 @@ import { useSelector } from './store/redux/selector';
 import { LinearProgress } from '@material-ui/core';
 import BottomNavigator from './components/sidebar/BottomNavigator';
 import InitialLoading from './components/loading/InitialLoading';
+import AppOffline from './components/app-offline/AppOffline';
 import CssBaseline from '@material-ui/core/CssBaseline';
 import reactGA from 'react-ga';
 import MessagingProvider from './providers/MessageProvider';
@@ -45,6 +46,9 @@ const App: React.FC<AppProps> = ({ pageProps, Component }) => {
   const [isProgressBarVisible, setIsProgressBarVisible] = useState(false);
   const [readyToInstall, setReadyToInstall] = useState(false);
   const restaurant = useSelector(state => state.restaurant);
+  const branding = useSelector(state => state.branding);
+  // Só o `false` explícito bloqueia; `null` (boot em curso, atrás do splash) é no ar (RN-01).
+  const isAppOffline = branding?.online === false;
   const [shownPlayStoreBanner, setShownPlayStoreBanner] = useState(true);
   const [theme, initialLoading] = useFecthRestaurant();
   const [isBoardMovementLoading] = useFetchBoardMovement(router.query.session as string | undefined);
@@ -136,18 +140,24 @@ const App: React.FC<AppProps> = ({ pageProps, Component }) => {
       <CssBaseline />
       <AppProvider value={appProviderValue}>
         {initialLoading && <InitialLoading />}
-        {isProgressBarVisible && <LinearProgress color="secondary" className={classes.progressBar} />}
+        {isAppOffline ? (
+          <AppOffline />
+        ) : (
+          <>
+            {isProgressBarVisible && <LinearProgress color="secondary" className={classes.progressBar} />}
 
-        <FirebaseProvider>
-          <MessagingProvider>
-            <BottomNavigator />
-            <LocationProvider>
-              <LayoutHandler>
-                <Component {...pageProps} />
-              </LayoutHandler>
-            </LocationProvider>
-          </MessagingProvider>
-        </FirebaseProvider>
+            <FirebaseProvider>
+              <MessagingProvider>
+                <BottomNavigator />
+                <LocationProvider>
+                  <LayoutHandler>
+                    <Component {...pageProps} />
+                  </LayoutHandler>
+                </LocationProvider>
+              </MessagingProvider>
+            </FirebaseProvider>
+          </>
+        )}
       </AppProvider>
     </ThemeProvider>
   );
