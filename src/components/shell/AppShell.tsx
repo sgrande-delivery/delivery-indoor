@@ -10,7 +10,8 @@ import OfflineBanner from '@/components/offline/OfflineBanner';
 import ConnectedWaiterCallButton from '@/components/waiter/ConnectedWaiterCallButton';
 import { useBranding } from '@/hooks/use-branding';
 import { useBoardSession } from '@/providers/board-session';
-import { appShellMetrics, CHROME_BOTTOM_INSET_VAR } from '@/theme';
+import { appShellMetrics, cartBarBlockSize, CHROME_BOTTOM_INSET_VAR } from '@/theme';
+import ShellCartBar from './ShellCartBar';
 import ShellNav from './ShellNav';
 import { tabletLandscapeMediaQuery, tabletPortraitShellMediaQuery, tabletShellMediaQuery } from './shell-metrics';
 import { hidesPhoneNav, resolveActiveTab, shellTabsFor } from './shell-tabs';
@@ -22,7 +23,8 @@ import TableTopBar, { TableTopBarTable } from './TableTopBar';
  * estão no HTML do servidor e o inativo fica em `display: none`, então não há remontagem na hidratação.
  *
  * Contrato com as telas:
- * - O documento nunca rola, e a região de conteúdo (`<main>`) tem altura definida e **não tem padding**.
+ * - O documento nunca rola, e a região de conteúdo (`<main>`) tem altura definida e **não tem padding**,
+ *   exceto a reserva da barra da sacola (`cartBarBlockSize`), que só vale nas rotas do cardápio do celular.
  * - A tela que precisa de partes fixas (duas colunas no tablet deitado, rodapé fixo) preenche a região
  *   com `blockSize: 100%` e rola por dentro.
  * - Quem observa rolagem nessas telas passa o próprio container, em vez de `useAppScroller()`.
@@ -84,6 +86,7 @@ const Scroller = styled('main')({
   minInlineSize: 0,
   minBlockSize: 0,
   overflowY: 'auto',
+  paddingBlockEnd: cartBarBlockSize,
   scrollbarWidth: 'none',
   msOverflowStyle: 'none',
   '&::-webkit-scrollbar': {
@@ -98,6 +101,7 @@ interface ChromeBlockProps {
 const ChromeBlock = styled('div', {
   shouldForwardProp: prop => prop !== 'isHidden',
 })<ChromeBlockProps>(({ isHidden }) => ({
+  position: 'relative',
   display: isHidden ? 'none' : 'block',
   flexShrink: 0,
   [`@media ${tabletShellMediaQuery}`]: {
@@ -201,6 +205,7 @@ const AppShell: React.FC<PropsWithChildren> = ({ children }) => {
             </TabletCartBarSlot>
           )}
           <ChromeBlock ref={setChromeBlock} isHidden={!showChrome || hidesPhoneNav(pathname)}>
+            {showsCartDock && <ShellCartBar />}
             {showChrome && !hidesPhoneNav(pathname) && <ShellNav activeTab={resolveActiveTab(pathname, 'phone')} />}
           </ChromeBlock>
         </Frame>
