@@ -1,7 +1,8 @@
 import { BrandPalette, createBrandPalette, isHexColor } from 'src/theme/palette';
+import { App } from 'src/types/app';
 import { Restaurant } from 'src/types/restaurant';
 
-export type BrandingSource = 'restaurant' | 'default';
+export type BrandingSource = 'app' | 'restaurant' | 'default';
 
 export interface BrandingPaletteSource {
   primary: BrandingSource;
@@ -11,13 +12,25 @@ export interface BrandingPaletteSource {
 export interface Branding {
   palette: BrandPalette;
   paletteSource: BrandingPaletteSource;
+  title: string | null;
+  logoThumbUrl: string | null;
 }
 
 function firstColor(...candidates: (string | null | undefined)[]): string | null {
   return candidates.find(isHexColor) ?? null;
 }
 
-function resolveColorSource(restaurantColor?: string | null): BrandingSource {
+function firstText(...candidates: (string | null | undefined)[]): string | null {
+  const found = candidates.find(candidate => typeof candidate === 'string' && candidate.trim().length > 0);
+
+  return found ? found.trim() : null;
+}
+
+function resolveColorSource(appColor?: string | null, restaurantColor?: string | null): BrandingSource {
+  if (isHexColor(appColor)) {
+    return 'app';
+  }
+
   if (isHexColor(restaurantColor)) {
     return 'restaurant';
   }
@@ -25,13 +38,19 @@ function resolveColorSource(restaurantColor?: string | null): BrandingSource {
   return 'default';
 }
 
-export function createBranding(restaurant: Restaurant | null): Branding {
+export function createBranding(app: App | null, restaurant: Restaurant | null): Branding {
   return {
-    palette: createBrandPalette(firstColor(restaurant?.primary_color), firstColor(restaurant?.secondary_color)),
+    palette: createBrandPalette(
+      firstColor(app?.primary_color, restaurant?.primary_color),
+      firstColor(app?.secondary_color, restaurant?.secondary_color)
+    ),
     paletteSource: {
-      primary: resolveColorSource(restaurant?.primary_color),
-      secondary: resolveColorSource(restaurant?.secondary_color),
+      primary: resolveColorSource(app?.primary_color, restaurant?.primary_color),
+      secondary: resolveColorSource(app?.secondary_color, restaurant?.secondary_color),
     },
+    title: firstText(app?.title, restaurant?.name),
+    // o slot da barra tem 36px: a miniatura da loja vem antes da imagem cheia, mas depois do logo do app
+    logoThumbUrl: firstText(app?.logo_url, restaurant?.image?.imageThumbUrl, restaurant?.image?.imageUrl),
   };
 }
 
@@ -43,4 +62,4 @@ export function resolveTenantPrimaryColor(branding: Branding): string | null {
   return branding.palette.primary.main;
 }
 
-export const defaultBranding: Branding = createBranding(null);
+export const defaultBranding: Branding = createBranding(null, null);

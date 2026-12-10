@@ -29,7 +29,7 @@ Terminado, **linke o protótipo na spec**, na seção "Referência de design", e
 
 ## Valores que mais se erram
 
-- **A cor da marca não é fixa.** `primary.main` vem de `restaurant.primary_color` em runtime (`GET /restaurants`); `#FF5A1F` é o valor do tenant de referência do design ("Topezeira") e serve de fallback. Hardcodar a laranja quebra todo restaurante que não é o de teste. Vale igual para a secundária.
+- **A cor da marca não é fixa.** `primary.main` vem do app de mesa em runtime (`GET /apps/{NEXT_PUBLIC_APP_ID}`, `primary_color`), com fallback para `restaurant.primary_color` e, sem cor válida nos dois, para `#FF5A1F`, o valor do tenant de referência do design ("Topezeira"). A resolução é do `createBranding(app, restaurant)`. Hardcodar a laranja quebra todo restaurante que não é o de teste. Vale igual para a secundária.
 - **Há três níveis de texto, não dois:** `ink` (#1C1714), `muted` (#A98F76) e `label` (#85705C), o terceiro usado em rótulo de seção e subtítulo de opção. Trocar `label` por `muted` apaga hierarquia que o design tem.
 - **Dinheiro tem duas unidades no mesmo app.** A conta da mesa (contrato v1) é **float em real**; o catálogo e o carrinho v2 são **inteiro em centavos**. Misturar erra por 100× e passa no `tsc`.
 - **Nenhum alvo de toque abaixo de 44px.** O tablet é compartilhado e manuseado na mesa.

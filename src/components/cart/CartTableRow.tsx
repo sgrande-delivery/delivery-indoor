@@ -3,7 +3,7 @@
 import React from 'react';
 import { styled } from '@mui/material/styles';
 import { Icon } from '@/components/ui';
-import { useRestaurant } from '@/hooks/use-restaurant';
+import { useBranding } from '@/hooks/use-branding';
 import { useBoardSession } from '@/providers/board-session';
 import { cartRowMetrics, fontFamilies, pxToRem } from '@/theme';
 import { cartMetrics } from './cart-metrics';
@@ -63,14 +63,14 @@ const Note = styled('div')(({ theme }) => ({
 /** A mesa de quem pede: sem mesa aberta não há o que mostrar, e a linha não aparece. */
 const CartTableRow: React.FC<CartTableRowProps> = ({ compact = false }) => {
   const session = useBoardSession();
-  const restaurant = useRestaurant();
+  const branding = useBranding();
 
   if (session.status !== 'ready') {
     return null;
   }
 
   const table = `Mesa ${session.movement.board.number}`;
-  const title = restaurant.data?.name ? `${table} · ${restaurant.data.name}` : table;
+  const title = branding?.title ? `${table} · ${branding.title}` : table;
 
   return (
     <Root isCompact={compact}>

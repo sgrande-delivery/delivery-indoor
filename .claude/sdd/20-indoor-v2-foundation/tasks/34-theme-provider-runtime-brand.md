@@ -71,6 +71,8 @@ Fonte: `delivery-client` `origin/feat/app-v2` @ `ceed49a9`, lida por `git show`.
 
 **Não vem:** `loadBoot` (`src/services/server/boot.ts`), `fetchApp`, `src/types/app.ts`, `src/branding/platform.ts`, `src/branding/social-metadata.ts`, `generateMetadata`/`generateViewport` com branding (`app/layout.tsx:51-82`), `export const dynamic = 'force-dynamic'` (`:38`) e `src/components/pwa/*`. É a decisão "Sem `loadBoot`" do plan. O client também **não tem** hook React Query para o restaurante (lá é Redux, em `src/hooks/useFetchRestaurant.ts`), então `use-restaurant.ts` é próprio desta task.
 
+> **Superado pela #112 (2026-12-08).** `fetchApp`, `src/types/app.ts` e a fonte `'app'` do `createBranding` (linha 65) vieram pela #117. O resto da lista continua de fora.
+
 ### Claro e escuro
 
 - **O atributo precisa ser o mesmo nos dois lados.** O tema usa `colorSchemeSelector: 'data-color-scheme'` (`createTheme.ts:121`, `src/theme/color-scheme.ts:1`). Já o default do `InitColorSchemeScript` no MUI 9.2.0 é `data-mui-color-scheme`. Sem `attribute={COLOR_SCHEME_ATTRIBUTE}` explícito, o script marca um atributo, o CSS escuta outro, e o reload abre claro antes de virar escuro. As chaves de armazenamento ficam nos defaults dos dois lados (`mui-mode` e `mui-color-scheme-light|dark`). Não customize.

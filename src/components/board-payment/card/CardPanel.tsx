@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Overlay } from '@/components/ui';
-import { useRestaurant } from '@/hooks/use-restaurant';
+import { useBranding } from '@/hooks/use-branding';
 import { useBoardPayment } from '@/providers/board-payment';
 import { useBoardSession } from '@/providers/board-session';
 import { pixCopy } from '../pix/pix-copy';
@@ -14,7 +14,7 @@ import CardPaymentStep from './CardPaymentStep';
 const CardPanel: React.FC = () => {
   const { closeCardStep, isCardBusy } = useBoardPayment();
   const session = useBoardSession();
-  const restaurant = useRestaurant();
+  const branding = useBranding();
 
   return (
     <Overlay
@@ -27,7 +27,7 @@ const CardPanel: React.FC = () => {
       header={{
         title: cardCopy.title,
         subtitle: pixCopy.storeLine(
-          restaurant.data?.name ?? null,
+          branding?.title ?? null,
           session.status === 'ready' ? session.movement.board.number : null
         ),
       }}

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { styled } from '@mui/material/styles';
-import { useRestaurant } from '@/hooks/use-restaurant';
+import { useBranding } from '@/hooks/use-branding';
 import { fontFamilies, pxToRem, typographyTokens } from '@/theme';
 import { boardPaymentCopy } from '../board-payment-copy';
 import { boardPaymentMetrics } from '../board-payment-metrics';
@@ -51,9 +51,8 @@ function resolveNote(placement: PaymentPlacement, storeName: string | null): str
 /** O rótulo, a lista e a nota de que as opções são da loja. A nota vai abaixo do rótulo no celular e abaixo da lista no tablet. */
 const PaymentMethodSection: React.FC<PaymentMethodSectionProps> = ({ methods, placement, selectedKey, onSelect }) => {
   const labelId = React.useId();
-  const restaurant = useRestaurant();
-  const name = restaurant.data?.name?.trim();
-  const note = <Note isSheet={placement === 'sheet'}>{resolveNote(placement, name ? name : null)}</Note>;
+  const branding = useBranding();
+  const note = <Note isSheet={placement === 'sheet'}>{resolveNote(placement, branding?.title ?? null)}</Note>;
 
   return (
     <Root>

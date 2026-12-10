@@ -41,7 +41,7 @@ O tablet não tem barra de navegador (app em tela cheia), fica deitado na mesa e
 
 ## Cor, tipografia, forma e voz
 
-Tudo herdado da base, inclusive a regra que a define: **a marca é do restaurante** (`restaurant.primary_color`), e a escala de superfície é calculada a partir dela. Nenhuma tela escreve a laranja `#FF5A1F` — ela é a primária do tenant de referência ("Topezeira"). Ver o README do SGrande Cliente para a escala do tenant, os contrastes medidos, a escala tipográfica, raio, espaço, elevação, movimento, modo escuro e voz.
+Tudo herdado da base, inclusive a regra que a define: **a marca é do app de mesa, com fallback para a do restaurante**, e a escala de superfície é calculada a partir dela. Nenhuma tela escreve a laranja `#FF5A1F` — ela é a primária do tenant de referência ("Topezeira"). Ver o README do SGrande Cliente para a escala do tenant, os contrastes medidos, a escala tipográfica, raio, espaço, elevação, movimento, modo escuro e voz.
 
 Duas notas que só valem aqui:
 
