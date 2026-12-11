@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { InfiniteData, useInfiniteQuery, UseInfiniteQueryResult } from '@tanstack/react-query';
+import { buildCategoryHref, CategoryFilters } from '@/helpers/category-params';
 import { fetchCategoryPage } from '@/services/menu';
 import { ProductSummary } from '@/types/product';
 import { ProductPage } from '@/types/product-page';
@@ -9,8 +10,8 @@ import { ProductPage } from '@/types/product-page';
 const CATEGORY_STALE_TIME = 5 * 60 * 1000;
 
 /** Fora do prefixo `['menu', 'category-rail']` da home: invalidar um não derruba o outro. */
-export function categoryProductsQueryKey(categoryId: number) {
-  return ['menu', 'category-products', categoryId] as const;
+export function categoryProductsQueryKey(categoryId: number, filters: CategoryFilters) {
+  return ['menu', 'category-products', categoryId, buildCategoryHref(categoryId, filters)] as const;
 }
 
 export interface UseCategoryProducts {
@@ -22,8 +23,8 @@ export interface UseCategoryProducts {
 }
 
 /**
- * A ordem é `newest`: um produto publicado entre a página 1 e a 2 empurra um item para a página seguinte, por isso o
- * dedupe. Produto desativado não entra (RN-09), como na home.
+ * A ordem pode mudar entre a página 1 e a 2 (uma venda que fecha, um produto publicado) e empurrar um item para a
+ * página seguinte, por isso o dedupe. Produto desativado não entra (RN-09), como na home.
  */
 export function flattenUniqueProducts(pages: ProductPage[]): ProductSummary[] {
   const seen = new Set<string>();
@@ -41,10 +42,10 @@ export function flattenUniqueProducts(pages: ProductPage[]): ProductSummary[] {
   return products;
 }
 
-export function useCategoryProducts(categoryId: number): UseCategoryProducts {
+export function useCategoryProducts(categoryId: number, filters: CategoryFilters): UseCategoryProducts {
   const query = useInfiniteQuery({
-    queryKey: categoryProductsQueryKey(categoryId),
-    queryFn: ({ pageParam }) => fetchCategoryPage(categoryId, pageParam),
+    queryKey: categoryProductsQueryKey(categoryId, filters),
+    queryFn: ({ pageParam }) => fetchCategoryPage(categoryId, filters, pageParam),
     initialPageParam: 1,
     // O cursor é do servidor: nenhuma conta sobre `total`/`per_page`.
     getNextPageParam: lastPage => (lastPage.meta.has_more ? lastPage.meta.current_page + 1 : undefined),

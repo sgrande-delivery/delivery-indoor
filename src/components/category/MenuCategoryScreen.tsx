@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { styled } from '@mui/material/styles';
 import InlineError from '@/components/error/InlineError';
 import RouteErrorState from '@/components/error/RouteErrorState';
@@ -16,18 +17,33 @@ import { productGridMetrics } from '@/components/menu/product-grid-metrics';
 import { tabletGutter } from '@/components/menu/tablet-gutter';
 import { MENU_ERROR_DESCRIPTION, MENU_ERROR_TITLE, MENU_REFRESH_ERROR } from '@/components/menu/menu-copy';
 import { Button, EmptyState, Skeleton } from '@/components/ui';
+import {
+  buildCategoryHref,
+  emptyCategoryFilters,
+  hasCategoryFilters,
+  parseCategoryFilters,
+  resolveCategorySort,
+  withCategoryHref,
+} from '@/helpers/category-params';
+import { searchParamsToSource } from '@/helpers/search-params';
 import { resolveScrollBehavior } from '@/helpers/scroll-behavior';
 import { useLoadMore } from '@/hooks/use-load-more';
 import { selectVisibleCategories, useMenuCategories } from '@/hooks/use-menu-categories';
 import { useQueryScreenState } from '@/hooks/use-query-screen-state';
 import { useIsOffline } from '@/providers/connectivity/ConnectivityProvider';
 import { categoryRouteHref } from '@/routes/app-routes';
+import { ProductSummary } from '@/types/product';
 import { categoryRailMetrics, fontFamilies, pxToRem, searchSectionMetrics, spacingScale } from '@/theme';
 import CategoryListSkeleton from './CategoryListSkeleton';
 import CategoryProductList from './CategoryProductList';
+import CategoryProductItem from './CategoryProductItem';
+import { CATEGORY_DEFAULT_SORT } from './category-sort';
 import { useCategoryProducts } from './use-category-products';
 
 const EMPTY_TITLE = 'Nenhum produto para mostrar';
+const EMPTY_FILTERED_TITLE = 'Nenhum produto com esses filtros';
+const EMPTY_FILTERED_DESCRIPTION = 'Tire um dos filtros ou escolha outra categoria aqui em cima.';
+const CLEAR_FILTERS_LABEL = 'Limpar filtros';
 const UNKNOWN_CATEGORY_NAME = 'Esta categoria';
 const CATEGORIES_ERROR = 'Não foi possível carregar as categorias.';
 const LABEL_SKELETON_WIDTH = 120;
@@ -94,12 +110,20 @@ const SkeletonLabelSlot = styled('div')(
 );
 
 const MenuCategoryScreen: React.FC<MenuCategoryScreenProps> = ({ categoryId }) => {
-  const { query, products, total } = useCategoryProducts(categoryId);
+  const searchParams = useSearchParams();
+  const searchString = searchParams.toString();
+  // Lido no cliente: o `pushState` da folha de filtros não passa pelo servidor, e o endereço é a única fonte.
+  const filters = useMemo(
+    () => parseCategoryFilters(searchParamsToSource(new URLSearchParams(searchString))),
+    [searchString]
+  );
+  const recutHref = buildCategoryHref(categoryId, filters);
+  const { query, products, total } = useCategoryProducts(categoryId, filters);
   const screen = useQueryScreenState(query);
   const categories = useMenuCategories();
   const isOffline = useIsOffline();
   const { regionRef, scrollerRef, isTablet } = useMenuScreenScroller();
-  const lastCategoryId = useRef(categoryId);
+  const lastRecutHref = useRef(recutHref);
 
   const visibleCategories = selectVisibleCategories(categories.data ?? []);
   const category = visibleCategories.find(item => item.id === categoryId);
@@ -116,15 +140,36 @@ const MenuCategoryScreen: React.FC<MenuCategoryScreenProps> = ({ categoryId }) =
     scrollerRef
   );
 
-  // Trocar de categoria não remonta a tela e quem rola (a região no tablet, o shell no celular) continua onde estava.
+  // Trocar de categoria ou de filtro não remonta a tela e quem rola (a região no tablet, o shell no celular) continua
+  // onde estava.
   useEffect(() => {
-    if (lastCategoryId.current === categoryId) {
+    if (lastRecutHref.current === recutHref) {
       return;
     }
 
-    lastCategoryId.current = categoryId;
+    lastRecutHref.current = recutHref;
     scrollerRef.current?.scrollTo({ top: 0, behavior: resolveScrollBehavior() });
-  }, [categoryId, scrollerRef]);
+  }, [recutHref, scrollerRef]);
+
+  const clearFilters = useCallback(() => {
+    window.history.pushState(null, '', withCategoryHref(window.location.search, categoryId, emptyCategoryFilters));
+  }, [categoryId]);
+
+  const isFiltered = hasCategoryFilters(filters);
+  const showsBestSellerBadge =
+    resolveCategorySort(filters) === CATEGORY_DEFAULT_SORT &&
+    filters.includeIngredients.length === 0 &&
+    filters.excludeIngredients.length === 0;
+  const firstPublicId = products[0]?.public_id;
+  const renderItem = useCallback(
+    (product: ProductSummary) => (
+      <CategoryProductItem
+        product={product}
+        isBestSeller={showsBestSellerBadge && product.public_id === firstPublicId}
+      />
+    ),
+    [showsBestSellerBadge, firstPublicId]
+  );
 
   const categoryName = category?.name ?? UNKNOWN_CATEGORY_NAME;
 
@@ -176,10 +221,18 @@ const MenuCategoryScreen: React.FC<MenuCategoryScreenProps> = ({ categoryId }) =
         <EmptySlot>
           <EmptyState
             icon="restaurant_menu"
-            title={EMPTY_TITLE}
-            description={`${categoryName} está sem itens no momento. Escolha outra categoria aqui em cima — ou chame o garçom se quiser pedir algo que não está no cardápio.`}
+            title={isFiltered ? EMPTY_FILTERED_TITLE : EMPTY_TITLE}
+            description={
+              isFiltered
+                ? EMPTY_FILTERED_DESCRIPTION
+                : `${categoryName} está sem itens no momento. Escolha outra categoria aqui em cima — ou chame o garçom se quiser pedir algo que não está no cardápio.`
+            }
             action={
-              otherCategory ? (
+              isFiltered ? (
+                <Button variant="primary" onClick={clearFilters}>
+                  {CLEAR_FILTERS_LABEL}
+                </Button>
+              ) : otherCategory ? (
                 <Button variant="primary" component={Link} href={categoryRouteHref(otherCategory.id)}>
                   {`Ver ${otherCategory.name}`}
                 </Button>
@@ -204,6 +257,7 @@ const MenuCategoryScreen: React.FC<MenuCategoryScreenProps> = ({ categoryId }) =
         )}
         <CategoryProductList
           products={products}
+          renderItem={renderItem}
           isFetchingNextPage={query.isFetchingNextPage}
           hasNextPage={query.hasNextPage}
           nextPageError={query.isFetchNextPageError}
