@@ -24,7 +24,7 @@ import { useIngredients } from './ingredients/use-ingredients';
 import { createRelaxSuggestion } from './relax-suggestion';
 import RelaxSuggestionBand from './RelaxSuggestionBand';
 import { searchLayoutMetrics } from './search-metrics';
-import SearchControlsRail from './SearchControlsRail';
+import SearchFiltersControl from './SearchFiltersControl';
 import SearchProductItem from './SearchProductItem';
 import SearchResultsCount from './SearchResultsCount';
 import { SearchNavigation } from './use-search-navigation';
@@ -50,8 +50,8 @@ const NoticeSlot = styled('div')({
 });
 
 export interface SearchResultsView {
-  /** A trilha de controles e a faixa de relaxamento: ficam no cabeçalho, depois do campo. */
-  controls: React.ReactNode;
+  /** O botão Filtros fica no cabeçalho, depois do campo; a faixa de relaxamento, embaixo dele. */
+  filters: React.ReactNode;
   band: React.ReactNode;
   body: React.ReactNode;
 }
@@ -135,12 +135,16 @@ export function useSearchResultsView({
     [displayedTerm]
   );
 
-  const controls = <SearchControlsRail filters={filters} facets={categoryFacets} onChange={navigation.go} />;
+  // A lista na tela é a do recorte aplicado, e só então o total e as categorias dela valem para a folha.
+  const appliedSummary = total === null || isPlaceholderData ? null : { total, categoryFacets };
+  const filtersControl = (
+    <SearchFiltersControl filters={filters} appliedSummary={appliedSummary} onApply={navigation.go} />
+  );
   const isRetryingHidden = hidesStaleResults && query.isFetching;
 
   if (screen.view === 'error' || (hidesStaleResults && !isRetryingHidden)) {
     return {
-      controls: null,
+      filters: null,
       band: null,
       body: (
         <RouteErrorState
@@ -156,7 +160,7 @@ export function useSearchResultsView({
 
   if (screen.view === 'skeleton' || isRetryingHidden) {
     return {
-      controls,
+      filters: filtersControl,
       band: null,
       body: (
         <>
@@ -176,7 +180,7 @@ export function useSearchResultsView({
 
   if (products.length === 0 && !query.hasNextPage) {
     return {
-      controls,
+      filters: filtersControl,
       band: null,
       body: (
         <>
@@ -188,7 +192,7 @@ export function useSearchResultsView({
   }
 
   return {
-    controls,
+    filters: filtersControl,
     band,
     body: (
       <Body>

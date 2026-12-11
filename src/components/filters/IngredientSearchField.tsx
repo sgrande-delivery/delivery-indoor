@@ -6,10 +6,10 @@ import { Icon } from '@/components/ui';
 import { visuallyHiddenStyles } from '@/components/ui/VisuallyHidden';
 import { SEARCH_TERM_MAX_LENGTH } from '@/helpers/search-params';
 import { fontFamilies, pxToRem, searchFieldMetrics } from '@/theme';
-import { ingredientMetrics } from './ingredient-metrics';
+import { filtersMetrics } from './filters-metrics';
 
 const FIELD_LABEL = 'Buscar ingrediente';
-const PLACEHOLDER = 'Buscar ingrediente — cheddar, bacon, cebola…';
+const PLACEHOLDER = 'Buscar ingrediente';
 
 export interface IngredientSearchFieldProps {
   value: string;
@@ -19,13 +19,11 @@ export interface IngredientSearchFieldProps {
 const Root = styled('div')(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
-  gap: searchFieldMetrics.gap,
+  gap: filtersMetrics.ingredientField.gap,
   boxSizing: 'border-box',
-  blockSize: ingredientMetrics.fieldBlockSize,
-  marginInline: ingredientMetrics.fieldPaddingInline,
-  marginBlock: ingredientMetrics.fieldPaddingBlock,
-  paddingInline: searchFieldMetrics.paddingInline,
-  borderRadius: searchFieldMetrics.radius,
+  blockSize: filtersMetrics.ingredientField.blockSize,
+  paddingInline: filtersMetrics.ingredientField.paddingInline,
+  borderRadius: filtersMetrics.ingredientField.radius,
   backgroundColor: theme.vars.palette.surface.field,
   '&:focus-within': {
     outline: `${searchFieldMetrics.focusBorderWidth}px solid ${theme.vars.palette.primary.main}`,
@@ -47,7 +45,8 @@ const Control = styled('input')(({ theme }) => ({
   outline: 'none',
   backgroundColor: 'transparent',
   fontFamily: fontFamilies.text,
-  fontSize: pxToRem(searchFieldMetrics.fontSize),
+  fontSize: pxToRem(filtersMetrics.ingredientField.fontSize),
+  fontWeight: filtersMetrics.ingredientField.fontWeight,
   color: theme.vars.palette.surface.ink,
   caretColor: theme.vars.palette.primary.main,
   '&::placeholder': {
@@ -62,7 +61,7 @@ const IngredientSearchField: React.FC<IngredientSearchFieldProps> = ({ value, on
 
   return (
     <Root>
-      <Glyph name="search" size={searchFieldMetrics.iconSize} aria-hidden />
+      <Glyph name="search" size={filtersMetrics.ingredientField.iconSize} aria-hidden />
       <Label htmlFor={inputId}>{FIELD_LABEL}</Label>
       <Control
         id={inputId}

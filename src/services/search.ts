@@ -1,6 +1,6 @@
 import { buildSearchHref, parseSearchHref, resolveSearchSort, SearchFilters } from '@/helpers/search-params';
 import { ProductPageResponse } from '@/types/product-page';
-import { RelaxCandidate, relaxableFilters, SearchResultsPage } from '@/types/search';
+import { RelaxCandidate, relaxableFilters, SearchPendingSummary, SearchResultsPage } from '@/types/search';
 import { api } from './api';
 import { boardCatalogParams } from './catalog-environment';
 import { CATALOG_PAGE_LIMIT } from './menu';
@@ -20,7 +20,7 @@ export function searchPageParams(filters: SearchFilters, page: number) {
   });
 }
 
-/** A contagem pendente só lê `meta.total`, então pede um produto: `min:1` é o piso do `limit`. */
+/** A contagem pendente só lê `meta.total` e a faceta, então pede um produto: `min:1` é o piso do `limit`. */
 const SEARCH_PENDING_LIMIT = 1;
 
 /** Prefixo próprio: a contagem da seleção pendente nunca responde pelo cache da listagem, que tem outra forma. */
@@ -28,12 +28,20 @@ export function searchPendingQueryKey(filters: SearchFilters) {
   return ['search-pending', buildSearchHref(filters)] as const;
 }
 
-export async function fetchSearchPendingTotal(filters: SearchFilters): Promise<number> {
+/** O recorte de uma chave de `searchPendingQueryKey`; `null` para chave de outra forma. */
+export function searchPendingKeyFilters(queryKey: readonly unknown[] | undefined): SearchFilters | null {
+  const href = queryKey?.[1];
+
+  return queryKey?.[0] === 'search-pending' && typeof href === 'string' ? parseSearchHref(href) : null;
+}
+
+export async function fetchSearchPendingSummary(filters: SearchFilters): Promise<SearchPendingSummary> {
   const response = await api.get<ProductPageResponse>('/products/v2', {
     params: { ...searchPageParams(filters, 1), limit: SEARCH_PENDING_LIMIT },
   });
+  const { total, facets } = response.data.meta;
 
-  return response.data.meta.total;
+  return { total, categoryFacets: facets.categories.map(({ id, name, count }) => ({ id, name, count })) };
 }
 
 /** O endereço canônico do recorte: o mesmo filtro por caminhos diferentes reusa o cache, e `sort` novo é query nova. */

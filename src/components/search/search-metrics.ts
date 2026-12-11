@@ -14,7 +14,6 @@ export const searchLayoutMetrics = {
   fieldClearSize: controlSizes.md.height,
   fieldClearOffset: -searchFieldMetrics.paddingInline / 2,
   railPaddingInline: phoneGutter,
-  railGap: spacingScale.xs,
   railPaddingBlockEnd: spacingScale.sm,
   bandMarginInline: phoneGutter,
   bandMarginBlockEnd: spacingScale.sm,
