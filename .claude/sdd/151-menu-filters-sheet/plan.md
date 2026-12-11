@@ -84,7 +84,7 @@ Medido na `task/143-v2-app-testing-notice` @ `7547dd8`, que é a `feat/indoor-v2
 |---|------|-------|---------|------------|--------|
 | 01 | Folha de filtros e o botão Filtros na busca: `src/components/filters/`, seções, contagem pendente com faceta, aposentar a trilha e o seletor da #67 | [#152](https://github.com/sgrande-delivery/delivery-indoor/issues/152) | [152-search-filters-sheet.md](./tasks/152-search-filters-sheet.md) | — | shipped |
 | 02 | Estado da categoria no endereço e ordem padrão "mais vendidos": recorte por `useSearchParams`, `buildCategoryHref`, `sort` na lista e na trilha da home, selo nº 1, vazio filtrado | [#153](https://github.com/sgrande-delivery/delivery-indoor/issues/153) | [153-category-url-state-best-selling.md](./tasks/153-category-url-state-best-selling.md) | — | shipped |
-| 03 | Filtros na trilha da categoria: `leading` no `MenuCategoryRail`, a folha com a descrição da categoria, pastilha, rolagem ao topo | [#154](https://github.com/sgrande-delivery/delivery-indoor/issues/154) | [154-category-rail-filters.md](./tasks/154-category-rail-filters.md) | 01 (#152), 02 (#153) | pendente |
+| 03 | Filtros na trilha da categoria: `leading` no `MenuCategoryRail`, a folha com a descrição da categoria, pastilha, rolagem ao topo | [#154](https://github.com/sgrande-delivery/delivery-indoor/issues/154) | [154-category-rail-filters.md](./tasks/154-category-rail-filters.md) | 01 (#152), 02 (#153) | shipped |
 
 Status: `a especificar` → `pendente` → `executada` → `shipped`.
 
@@ -119,3 +119,5 @@ Nenhuma nova. Tudo foi conferido na `delivery-api` `origin/master` @ `c4be13d7d`
 - **O selo "1 Issue" do overlay de dev do Next cobre o canto inferior esquerdo, onde fica o "Cancelar" da folha, e intercepta o clique.** Um `<style>` injetado some na hidratação, porque o React é dono do `<html>`. O teste esconde o `nextjs-portal` por estilo inline.
 - **Botão que se desabilita no próprio toque ("Limpar tudo") manda o foco para o `body`.** O `FocusTrap` do MUI o devolve ao diálogo em até 50 ms. Um Esc no mesmo instante cai fora do diálogo, então dê uma pausa curta no roteiro antes do Esc.
 - **`flex: 1` / `1.5` no `border-box` reparte o espaço livre depois do respiro interno dos botões.** O rodapé da folha sai com 43/57, não 40/60. Meça antes de afirmar que a proporção bate.
+- **Trocar `?category=` não remonta o `MenuCategoryScreen`.** A chave do segmento de página do App Router ignora os search params (`layout-router`, `createRouterCacheKey(segment, true)` → `__PAGE__`). Estado e observers do React Query sobrevivem à troca de categoria, então qualquer `placeholderData` precisa de guarda pelo `categoryId`. A da contagem pendente tem (`editableCategory: false`).
+- **A trilha da categoria tem gap 10 e padding `14 18 0` no tema, e os artboards da #151 pedem 8 e `16 16 0`.** O Filtros segue a trilha. Se o desenho prevalecer, a mudança é no tema e vem do client.

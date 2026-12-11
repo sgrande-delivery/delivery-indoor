@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** 152, 153
-**Status:** pendente
+**Status:** shipped
 
 ## Objetivo
 
@@ -120,4 +120,85 @@ Sem suíte automatizada: a verificação é manual e reprodutível.
 
 ## Branch
 
-`task/154-category-rail-filters`, base sugerida: `feat/indoor-v2` depois do merge das tasks 152 e 153 (ou uma branch que junte as duas, se ainda não tiverem entrado).
+`task/154-category-rail-filters`, cortada de `task/152-search-filters-sheet` (PR #158) com merge de `task/153-category-url-state-best-selling` (PR #157), em 2026-12-11. O PR vai contra a `feat/indoor-v2` depois do merge das duas. Enquanto isso, o diff contra a `feat/indoor-v2` carrega a 152 e a 153 junto.
+
+
+## Implementação
+
+**Concluída em:** 2026-12-11
+
+### Camadas tocadas
+
+- Componentes de filtros: `src/components/filters/FiltersControl.tsx` (era `search/SearchFiltersControl.tsx`; agora recebe `surface` e `className`).
+- Busca: `src/components/search/use-search-results-view.tsx` passa a usar `styled(FiltersControl)` com a altura do campo (52) e `searchFiltersSurface`.
+- Categoria: `src/components/category/category-filters-surface.ts` (novo), `MenuCategoryScreen.tsx`, `category-sort.ts`.
+- Trilha: `src/components/menu/MenuCategoryRail.tsx` ganha `leading`.
+- Helpers: `src/helpers/category-params.ts`.
+
+### Contratos consumidos
+
+- A contagem do CTA é a da 152 (`GET /products/v2` com `category_id` da rota e `environment=board`); a lista é a da 153. Nenhum contrato novo.
+- `GET /ingredients` com `environment` segue em 422 até a delivery-api#1764; não foi contornado.
+
+### Variáveis de ambiente novas
+
+- Nenhuma.
+
+### Decisões que tomei por conta própria
+
+- Follow-ups da 152/153 feitos: gatilho único `FiltersControl`; `CategorySortOption` removido (usa `SortOption`); `parseCategoryFilters` usa `normalizeSort`; `categoryFiltersToSearch` com escolha explícita dos campos.
+- `appliedSummary` da categoria é `{ total: meta.total, categoryFacets: [] }`: a faceta não é lida porque a seção Categoria some por `editableCategory: false`.
+- B1: a superfície passa `editableCategory: false`, então o `placeholderData` do `usePendingCount` só reaproveita a contagem anterior com a mesma `categoryId`. Conferido por leitura do código, não no navegador.
+- Erro das categorias: o `InlineError` fica no lugar da trilha, sem Filtros. Erro da lista: trilha sem Filtros (`railWithoutFilters`). Lista, skeleton e vazio filtrado: trilha com Filtros.
+- `MenuCategoryRail`: a condição de sumir e o `isEmpty` não consideram `leading`, como pedido. Consequência: no celular, enquanto as categorias carregam (ou se não houver visíveis), a trilha, e com ela o Filtros, fica escondida.
+- Aplicar usa `pushState(withCategoryHref(...))` direto, sem passar por `useSearchNavigation` (que é da busca). A rolagem ao topo da 153 dispara pela mudança de `recutHref`.
+
+### Desvios da task
+
+- Nenhum além da unificação pedida no review.
+
+### Verificação
+
+- `npx next typegen && npx tsc --noEmit`, `npx eslint src app scripts` e `next build` com as vars de restaurante: passam.
+
+### Validação no navegador (2026-12-11)
+
+Roteiro contra a API local (8095, restaurante 1, mesa aberta `88d619b7-…`), com Playwright e o Chromium do sistema. Resultado: **22/22** na categoria.
+- **Busca sem regressão:** o roteiro da 152 rodou contra esta branch e passou nas 25 verificações. O campo continua o mesmo nó do DOM e com foco, o Filtros fica a 52 e o CTA nunca mostra número de outro termo.
+- **Scripts:** `~/workspace/sgrande-delivery/.qa-evidence/151-menu-filters-sheet/scripts/154-check.mjs` e `152-check.mjs`.
+- **Prints:** `shots/154-*.png` (celular claro e escuro, tablet deitado e em pé).
+- **MP4 com legenda:** `videos/154-filtros-na-trilha-celular.mp4` (26 s).
+- **Ingredientes no teste:** o `/ingredients` da API local recusa `environment` com 422 (delivery-api#1764). O teste tira o parâmetro por `context.route`, e o app continua mandando.
+
+O que o roteiro confirmou:
+- **Trilha:** o Filtros vem antes da primeira categoria, dentro do `nav`, com 44 de altura, na cor da marca e sem pastilha. No tablet, deitado e em pé, ele é o primeiro item e "Buscar no cardápio" o último.
+- **Folha:** só Ingredientes e Ordenar por, com quatro ordenações. "Mais vendidos" vem marcada e não há "Maior desconto". "Limpar tudo" fica desabilitado sem filtro.
+- **Contagem:** "sem Hamburguer" em Lanches faz o CTA dizer "Ver 1 item", e a contagem sai com `limit=1&…&category_id=1&exclude_ingredients[]=…&environment=board`. Aplicado, o rótulo diz "Lanches · 1 item", a pastilha mostra 1 e o foco volta ao Filtros.
+- **Endereço:** `/menu?category=1&exclude_ingredients[]=…`, sem `category_id`. O voltar do navegador desfaz e recarregar mantém.
+- **Ordenação e pastilha:** "Menor preço" soma 1 na pastilha e tira o selo. Ordenação mais ingrediente dá 2.
+- **Limpar tudo:** volta a `/menu?category=1`.
+- **Folha do produto:** abrir e fechar com filtro preserva o recorte.
+- **Troca de categoria:** abre Pasteis sem filtro e sem pastilha. O CTA da categoria nova passa por "Ver 18 itens" (o total aplicado) e chega a "Ver 1 item", sem nunca mostrar o 4 de Lanches.
+- **Teclado:** Tab chega ao Filtros, Enter abre a folha, Esc fecha e o foco volta ao Filtros.
+- **Medidas:**
+  - O respiro trilha → rótulo é 20.
+  - O espaço Filtros → primeira categoria é 10, igual ao espaço entre as categorias.
+  - O padding da trilha é `14 18 0`, contra o gap 8 e o padding `16 16 0` do artboard. Esses valores vêm do tema da trilha, de antes da 151, e o Filtros segue a trilha.
+- **Console:** fora o `connect_error` do socket (o `delivery-socket-api` não estava de pé), nada.
+
+### O que NÃO foi verificado
+
+- O estado de erro das categorias (`InlineError` no lugar da trilha) e o erro da lista sem o Filtros, porque a API local não falha sob demanda.
+- Leitor de tela de verdade.
+
+### Correções aplicadas em review
+
+- `filters/FiltersActions.tsx`: o CTA sem número passa a ser `Ver ${noun.other}`, e não o "Ver resultados" fixo. Na categoria ele dizia "Ver resultados" enquanto a lista carregava ou a contagem falhava. A RF-02 pede "Ver itens". A busca continua com "Ver resultados".
+- `category/category-filters-surface.ts`: o comentário passava de 120 colunas e foi reescrito.
+
+## Follow-ups identificados em review
+
+- **Filtros some quando as categorias falham.** O `InlineError` toma o lugar da trilha, então um link com filtro (`/menu?category=3&exclude_ingredients[]=…`) cuja lista carrega mostra uma lista filtrada sem pastilha e sem como abrir a folha, até o "tentar de novo" das categorias dar certo. A task pediu esse comportamento, então a decisão é do dev: pôr o Filtros ao lado do `InlineError`.
+- **Duas variantes da trilha.** `railWithFilters` e `railWithoutFilters` diferem só no `leading`. Um elemento com `leading={isListError ? undefined : filtersControl}` basta.
+- **Medidas da trilha contra o artboard.** A task cita gap de 8 e `padding 16 16 0`, e o `categoryRailMetrics` do tema tem gap 10 e `14 18 0`. Medir no navegador antes de dar como pronta, e, se divergir, a mudança é no tema, no client.
+- **Filtros dentro do `nav` "Categorias do cardápio".** Aceito no review (botão dentro de landmark de navegação não é falha, e tirá-lo do contêiner rolável mudaria o desenho). Revisitar se uma auditoria de acessibilidade pedir.

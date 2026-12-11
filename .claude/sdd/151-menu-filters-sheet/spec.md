@@ -1,6 +1,6 @@
 # Spec — Filtros do cardápio num botão só, na categoria e na busca
 
-**Status:** rascunho
+**Status:** entregue
 **Criada em:** 2026-12-11
 **Escopo:** front-end
 **Issue:** [#151](https://github.com/sgrande-delivery/delivery-indoor/issues/151)
