@@ -1,6 +1,7 @@
 import React from 'react';
 import { makeStyles } from '@material-ui/core/styles';
 import { LinearProgress, Typography } from '@material-ui/core';
+import { PLATFORM_LOGO_SRC } from 'src/branding/platform';
 
 const useStyles = makeStyles({
   container: {
@@ -43,7 +44,7 @@ export default function InitialLoading() {
   return (
     <div className={classes.container}>
       <div className={classes.content}>
-        <img className="logo" src="/images/logo192.png" alt="Logo Sgrande Delivery" />
+        <img className="logo" src={PLATFORM_LOGO_SRC} alt="Logo Sgrande Delivery" />
         <div className={classes.progress}>
           <LinearProgress />
         </div>

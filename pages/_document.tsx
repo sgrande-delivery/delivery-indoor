@@ -6,12 +6,14 @@ import fs from 'fs';
 import { captureBoardSessionTokenScript } from 'src/helpers/board-session-token-capture';
 import { fetchApp } from 'src/services/app';
 import { createBranding } from 'src/branding/branding';
+import { PLATFORM_FAVICON_SRC } from 'src/branding/platform';
 import { Restaurant } from 'src/types/restaurant';
 
 type DocumentProps = {
   gaId: string;
   pixelId: string;
   themeColor: string;
+  faviconUrl: string;
   googleLogin: boolean;
   facebookLogin: boolean;
   restaurantId: string;
@@ -69,14 +71,14 @@ export default class MyDocument extends Document<DocumentProps> {
   }
 
   render(): ReactElement {
-    const { themeColor, gaId, pixelId, googleLogin, facebookLogin } = this.props;
+    const { themeColor, faviconUrl, gaId, pixelId, googleLogin, facebookLogin } = this.props;
     return (
       <Html lang="pt-BR">
         <Head>
           {/* Tem de ficar antes do gtag('config') e do fbq('track', 'PageView'), que leem a URL.
               Nenhum <script> pode entrar por next/head: o Next o renderiza antes dos filhos deste <Head>. */}
           <script dangerouslySetInnerHTML={{ __html: captureBoardSessionTokenScript }} />
-          <link rel="icon" href="/images/favicon.png" />
+          <link rel="icon" href={faviconUrl} />
           <link rel="manifest" href="/manifest.json" />
           {themeColor && <meta name="theme-color" content={themeColor} />}
           <link
@@ -175,6 +177,7 @@ MyDocument.getInitialProps = async ctx => {
   return {
     ...initialProps,
     themeColor: branding.palette.primary,
+    faviconUrl: branding.logoUrl ?? PLATFORM_FAVICON_SRC,
     manifest: response.data.manifest,
     gaId: configs.google_analytics_id,
     pixelId: configs.facebook_pixel_id,
