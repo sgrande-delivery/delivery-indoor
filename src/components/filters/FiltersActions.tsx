@@ -7,8 +7,6 @@ import { interactionOpacities } from '@/theme';
 import { filtersMetrics } from './filters-metrics';
 
 const CANCEL_LABEL = 'Cancelar';
-// Sem número o CTA continua aplicando, só não promete uma contagem que a consulta não trouxe.
-const CONFIRM_FALLBACK = 'Ver resultados';
 
 export interface FiltersActionsProps {
   total: number | null;
@@ -21,8 +19,9 @@ export interface FiltersActionsProps {
 const numberFormatter = new Intl.NumberFormat('pt-BR');
 
 export function formatConfirmLabel(total: number | null, noun: FiltersActionsProps['noun']): string {
+  // Sem número o CTA continua aplicando, só não promete uma contagem que a consulta não trouxe.
   if (total === null) {
-    return CONFIRM_FALLBACK;
+    return `Ver ${noun.other}`;
   }
 
   return `Ver ${numberFormatter.format(total)} ${total === 1 ? noun.one : noun.other}`;

@@ -1,4 +1,5 @@
 import { CATEGORY_DEFAULT_SORT, categorySortOptions } from '@/components/category/category-sort';
+import { normalizeSort } from '@/components/filters/sort-options';
 import { CATEGORY_SEARCH_PARAM, categoryRouteHref } from '@/routes/app-routes';
 import { ProductSort } from '@/types/product-page';
 import {
@@ -21,10 +22,13 @@ export const emptyCategoryFilters: CategoryFilters = { sort: null, includeIngred
 
 /** `sort` fora das quatro opções da categoria vale como ausente (RN-07). */
 export function parseCategoryFilters(source: SearchParamSource): CategoryFilters {
-  const { sort, includeIngredients, excludeIngredients } = parseSearchFilters(source);
+  const { sort, includeIngredients, excludeIngredients } = normalizeSort(
+    parseSearchFilters(source),
+    categorySortOptions
+  );
 
   return {
-    sort: categorySortOptions.some(option => option.sort === sort) ? sort : null,
+    sort,
     includeIngredients,
     excludeIngredients,
   };
@@ -34,9 +38,15 @@ export function resolveCategorySort(filters: CategoryFilters): ProductSort {
   return filters.sort ?? CATEGORY_DEFAULT_SORT;
 }
 
-/** O recorte como `SearchFilters`, para o pedido: `categoryId` entra à parte. */
+/** O recorte como `SearchFilters`, para o pedido: `categoryId` entra à parte, e termo e promoções ficam de fora. */
 export function categoryFiltersToSearch(categoryId: number, filters: CategoryFilters): SearchFilters {
-  return { ...emptySearchFilters, ...filters, categoryId, sort: resolveCategorySort(filters) };
+  return {
+    ...emptySearchFilters,
+    categoryId,
+    sort: resolveCategorySort(filters),
+    includeIngredients: filters.includeIngredients,
+    excludeIngredients: filters.excludeIngredients,
+  };
 }
 
 export function hasCategoryFilters(filters: CategoryFilters): boolean {

@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { styled } from '@mui/material/styles';
 import InlineError from '@/components/error/InlineError';
 import RouteErrorState from '@/components/error/RouteErrorState';
+import FiltersControl from '@/components/filters/FiltersControl';
 import MenuCategoryRail from '@/components/menu/MenuCategoryRail';
 import MenuScreenLayout from '@/components/menu/MenuScreenLayout';
 import MenuSearchChip from '@/components/menu/MenuSearchChip';
@@ -19,13 +20,14 @@ import { MENU_ERROR_DESCRIPTION, MENU_ERROR_TITLE, MENU_REFRESH_ERROR } from '@/
 import { Button, EmptyState, Skeleton } from '@/components/ui';
 import {
   buildCategoryHref,
+  categoryFiltersToSearch,
   emptyCategoryFilters,
   hasCategoryFilters,
   parseCategoryFilters,
   resolveCategorySort,
   withCategoryHref,
 } from '@/helpers/category-params';
-import { searchParamsToSource } from '@/helpers/search-params';
+import { SearchFilters, searchParamsToSource } from '@/helpers/search-params';
 import { resolveScrollBehavior } from '@/helpers/scroll-behavior';
 import { useLoadMore } from '@/hooks/use-load-more';
 import { selectVisibleCategories, useMenuCategories } from '@/hooks/use-menu-categories';
@@ -33,10 +35,11 @@ import { useQueryScreenState } from '@/hooks/use-query-screen-state';
 import { useIsOffline } from '@/providers/connectivity/ConnectivityProvider';
 import { categoryRouteHref } from '@/routes/app-routes';
 import { ProductSummary } from '@/types/product';
-import { categoryRailMetrics, fontFamilies, pxToRem, searchSectionMetrics, spacingScale } from '@/theme';
+import { categoryRailMetrics, controlSizes, fontFamilies, pxToRem, searchSectionMetrics, spacingScale } from '@/theme';
 import CategoryListSkeleton from './CategoryListSkeleton';
 import CategoryProductList from './CategoryProductList';
 import CategoryProductItem from './CategoryProductItem';
+import { categoryFiltersSurface } from './category-filters-surface';
 import { CATEGORY_DEFAULT_SORT } from './category-sort';
 import { useCategoryProducts } from './use-category-products';
 
@@ -58,6 +61,12 @@ const Body = styled('div')({
   [`@media ${tabletShellMediaQuery}`]: {
     paddingBlockEnd: 0,
   },
+});
+
+// A altura do `control-md`, como a das chips de categoria que o Filtros precede.
+const RailFiltersControl = styled(FiltersControl)({
+  minBlockSize: controlSizes.md.height,
+  flexShrink: 0,
 });
 
 const NoticeSlot = styled('div')({
@@ -155,6 +164,25 @@ const MenuCategoryScreen: React.FC<MenuCategoryScreenProps> = ({ categoryId }) =
     window.history.pushState(null, '', withCategoryHref(window.location.search, categoryId, emptyCategoryFilters));
   }, [categoryId]);
 
+  const surface = useMemo(() => categoryFiltersSurface(categoryId), [categoryId]);
+  const searchFilters = useMemo(() => categoryFiltersToSearch(categoryId, filters), [categoryId, filters]);
+  // A categoria não é editável aqui: não há faceta de categoria para a folha reaproveitar.
+  const appliedSummary = useMemo(() => (total === null ? null : { total, categoryFacets: [] }), [total]);
+  const applyFilters = useCallback(
+    (next: SearchFilters) => {
+      window.history.pushState(
+        null,
+        '',
+        withCategoryHref(window.location.search, categoryId, {
+          sort: next.sort,
+          includeIngredients: next.includeIngredients,
+          excludeIngredients: next.excludeIngredients,
+        })
+      );
+    },
+    [categoryId]
+  );
+
   const isFiltered = hasCategoryFilters(filters);
   const showsBestSellerBadge =
     resolveCategorySort(filters) === CATEGORY_DEFAULT_SORT &&
@@ -173,7 +201,27 @@ const MenuCategoryScreen: React.FC<MenuCategoryScreenProps> = ({ categoryId }) =
 
   const categoryName = category?.name ?? UNKNOWN_CATEGORY_NAME;
 
-  const rail =
+  const filtersControl = (
+    <RailFiltersControl
+      surface={surface}
+      filters={searchFilters}
+      appliedSummary={appliedSummary}
+      onApply={applyFilters}
+    />
+  );
+  const railWithFilters = (
+    <MenuCategoryRail
+      categories={visibleCategories}
+      currentCategoryId={categoryId}
+      leading={filtersControl}
+      trailing={<MenuSearchChip />}
+    />
+  );
+  const railWithoutFilters = (
+    <MenuCategoryRail categories={visibleCategories} currentCategoryId={categoryId} trailing={<MenuSearchChip />} />
+  );
+
+  const categoriesErrorRail =
     categories.isError && categories.data === undefined ? (
       <NoticeSlot>
         <InlineError
@@ -182,13 +230,11 @@ const MenuCategoryScreen: React.FC<MenuCategoryScreenProps> = ({ categoryId }) =
           isRetrying={categories.isFetching}
         />
       </NoticeSlot>
-    ) : (
-      <MenuCategoryRail categories={visibleCategories} currentCategoryId={categoryId} trailing={<MenuSearchChip />} />
-    );
+    ) : null;
 
   if (screen.view === 'error') {
     return (
-      <MenuScreenLayout header={rail} regionRef={regionRef}>
+      <MenuScreenLayout header={categoriesErrorRail ?? railWithoutFilters} regionRef={regionRef}>
         <RouteErrorState
           error={screen.error}
           failureStreak={screen.failureStreak}
@@ -202,7 +248,7 @@ const MenuCategoryScreen: React.FC<MenuCategoryScreenProps> = ({ categoryId }) =
 
   if (screen.view === 'skeleton') {
     return (
-      <MenuScreenLayout header={rail} regionRef={regionRef}>
+      <MenuScreenLayout header={categoriesErrorRail ?? railWithFilters} regionRef={regionRef}>
         <SkeletonLabelSlot>
           <Skeleton variant="text" width={LABEL_SKELETON_WIDTH} height={searchSectionMetrics.labelFontSize} />
         </SkeletonLabelSlot>
@@ -217,7 +263,7 @@ const MenuCategoryScreen: React.FC<MenuCategoryScreenProps> = ({ categoryId }) =
   // Sem produto visível mas com página seguinte (a primeira pode vir só com desativados), a lista segue com a sentinela.
   if (products.length === 0 && !query.hasNextPage) {
     return (
-      <MenuScreenLayout header={rail} regionRef={regionRef}>
+      <MenuScreenLayout header={categoriesErrorRail ?? railWithFilters} regionRef={regionRef}>
         <EmptySlot>
           <EmptyState
             icon="restaurant_menu"
@@ -247,7 +293,7 @@ const MenuCategoryScreen: React.FC<MenuCategoryScreenProps> = ({ categoryId }) =
   const count = total ?? products.length;
 
   return (
-    <MenuScreenLayout header={rail} regionRef={regionRef}>
+    <MenuScreenLayout header={categoriesErrorRail ?? railWithFilters} regionRef={regionRef}>
       <Body>
         <SectionLabel>{`${categoryName} · ${count} ${count === 1 ? 'item' : 'itens'}`}</SectionLabel>
         {query.isRefetchError && (

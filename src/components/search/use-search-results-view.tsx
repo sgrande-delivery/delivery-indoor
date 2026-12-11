@@ -6,6 +6,8 @@ import CategoryListSkeleton from '@/components/category/CategoryListSkeleton';
 import CategoryProductList from '@/components/category/CategoryProductList';
 import InlineError from '@/components/error/InlineError';
 import RouteErrorState from '@/components/error/RouteErrorState';
+import { searchFiltersSurface } from '@/components/filters/filters-surface';
+import FiltersControl from '@/components/filters/FiltersControl';
 import { MENU_ERROR_DESCRIPTION, MENU_REFRESH_ERROR } from '@/components/menu/menu-copy';
 import PhoneOnly from '@/components/menu/PhoneOnly';
 import ProductGridCard from '@/components/menu/ProductGridCard';
@@ -24,7 +26,6 @@ import { useIngredients } from './ingredients/use-ingredients';
 import { createRelaxSuggestion } from './relax-suggestion';
 import RelaxSuggestionBand from './RelaxSuggestionBand';
 import { searchLayoutMetrics } from './search-metrics';
-import SearchFiltersControl from './SearchFiltersControl';
 import SearchProductItem from './SearchProductItem';
 import SearchResultsCount from './SearchResultsCount';
 import { SearchNavigation } from './use-search-navigation';
@@ -34,6 +35,12 @@ const ERROR_TITLE = 'Não conseguimos fazer a busca';
 const EMPTY_TITLE = 'Nada encontrado';
 const END_LABEL = 'Você viu todos os resultados';
 const EMPTY_DESCRIPTION = 'Tente outro termo ou tire um dos filtros.';
+
+// À direita do campo, na mesma altura dele; o campo é quem encolhe.
+const SearchFiltersTrigger = styled(FiltersControl)({
+  blockSize: searchLayoutMetrics.fieldBlockSize,
+  flexShrink: 0,
+});
 
 // O fim da lista de linhas do celular; o tablet leva o respiro na própria grade.
 const Body = styled('div')({
@@ -138,7 +145,12 @@ export function useSearchResultsView({
   // A lista na tela é a do recorte aplicado, e só então o total e as categorias dela valem para a folha.
   const appliedSummary = total === null || isPlaceholderData ? null : { total, categoryFacets };
   const filtersControl = (
-    <SearchFiltersControl filters={filters} appliedSummary={appliedSummary} onApply={navigation.go} />
+    <SearchFiltersTrigger
+      surface={searchFiltersSurface}
+      filters={filters}
+      appliedSummary={appliedSummary}
+      onApply={navigation.go}
+    />
   );
   const isRetryingHidden = hidesStaleResults && query.isFetching;
 
