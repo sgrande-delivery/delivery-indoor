@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** (nenhuma)
-**Status:** pendente
+**Status:** shipped
 
 ## Objetivo
 
@@ -237,3 +237,117 @@ Sem suíte automatizada: a verificação é manual e reprodutível.
 ## Branch
 
 `task/152-search-filters-sheet`, cortada de `docs/151-menu-filters-sheet` (= `origin/feat/indoor-v2` @ `f4e7249` + a spec da #151) em 2026-12-11. O PR vai contra a `feat/indoor-v2`.
+
+## Implementação
+
+**Concluída em:** 2026-12-11 (código; a validação no navegador e o MP4 ficam com quem testa)
+
+### Camadas tocadas
+
+- **Novos, em `src/components/filters/`:** `filters-metrics.ts`, `filters-surface.ts`, `sort-options.ts`, `filters-count.ts`, `FiltersChip.tsx`, `FiltersSheet.tsx`, `FiltersActions.tsx`, `FilterSection.tsx`, `FilterChip.tsx`, `TextAction.tsx`, `RevealMoreAction.tsx`, `CategoryFacetSection.tsx`, `IngredientSection.tsx`, `IngredientChip.tsx`, `IngredientSearchField.tsx` (movido de `search/ingredients/`), `OffersSection.tsx`, `SortSection.tsx`, `ingredient-tri-state.ts`, `use-pending-filters.ts`, `use-pending-count.ts`.
+- **Novo na busca:** `src/components/search/SearchFiltersControl.tsx` (gatilho com a altura do campo mais a folha, estado de abertura local).
+- **Alterados:** `SearchPage.tsx` (normaliza o `sort`, Filtros dentro do `SearchHeader` depois do campo), `use-search-results-view.tsx` (`controls` virou `filters`, nulo no erro), `search-sort.ts` (cinco opções, sem ícone), `search-metrics.ts` (sai `railGap`), `ingredients/use-ingredients.ts` (sai `useSearchPendingTotal`), `services/search.ts` (`fetchSearchPendingSummary`), `types/search.ts` (`SearchPendingSummary`).
+- **Removidos:** `SearchControlsRail`, `SearchSortChip`, `SearchSortOverlay`, `SearchSortOptionItem`, `CategoryFacetChipList`, `CategoryFacetChip`, `IngredientFilterChips`, `IngredientFilterOverlay`, `IngredientFilterFooter`, `IngredientList`, `IngredientRow`, `IngredientDirectionToggle`, `AppliedIngredientChipList`, `IngredientFilterChip`, `ingredient-direction.ts`, `ingredient-metrics.ts`, `findSearchSortOption`. Cada um conferido com `grep -rn` em `src` e `app`.
+- `src/theme/` e `src/components/ui/` intocados. `helpers/search-params.ts` intocado.
+
+### Contratos consumidos
+
+- `GET /products/v2` com `searchPageParams` (`environment=board`, `limit=1` na contagem): `meta.total` e `meta.facets.categories[{id,name,count}]`.
+- `GET /ingredients` por `useIngredients(term)` (`environment=board`).
+
+### Variáveis de ambiente novas
+
+- nenhuma.
+
+### Decisões que tomei por conta própria
+
+- `usePendingFilters` recebe `onApply(filters)` em vez de navegar sozinho: a busca passa `navigation.go` (pushState + `preserveSearchParams`), a categoria da 154 passa o dela.
+- `usePendingCount` não usa `initialData`: com a seleção igual à aplicada e o resumo da lista disponível, devolve o resumo direto e a consulta fica desligada. O resumo é `null` com `isPlaceholderData`, para o total de outro termo não valer.
+- Sem busca ativa na seleção pendente (ex.: "Limpar tudo" numa busca só por promoções vinda da home) a contagem não consulta e o CTA diz "Ver resultados".
+- Prévia de ingredientes: os nove primeiros mais os escolhidos que ficariam fora, na ordem original (sem subir a chip tocada). Com termo, mostra tudo o que o servidor devolveu.
+- `aria-label` das chips de ingrediente: "com X" / "sem X" / "X", mais uma região `role="status"` que anuncia a troca.
+- Proporção do rodapé 1 / 1,5 (40% / 60% do protótipo); a da folha do client era 1 / 1,6.
+- `selectVisibleFacets` foi para `CategoryFacetSection`; `visible-ingredients.ts` ficou em `search/ingredients/`.
+- Alvo de toque: as chips da folha ganham `minBlockSize: 44`, 13px e `padding 0 16` por `styled(Chip)`, sem tocar no primitivo.
+
+### Desvios da task
+
+- Pastilha da contagem e ícone `tune` ficaram nos tamanhos do `Chip` do DS (17×17, ícone 16), não nos 18×18 e 18 do protótipo: são do primitivo vendorado.
+- `Limpar tudo` não tem `aria-label` estendido (o rótulo visível já diz o que faz).
+
+### Como testar
+
+1. `yarn dev`, abrir `/search?q=bacon` (com e sem `?session=<uuid>`): voltar, campo e Filtros no cabeçalho, sem chips embaixo.
+2. Seguir o roteiro da seção Testes desta task (itens 2 a 10).
+
+### Validação no navegador (2026-12-11)
+
+Roteiro contra a API local (8095, restaurante 1, mesa aberta `88d619b7-…`), com Playwright e o Chromium do sistema. Resultado: **25/25**.
+- Script: `~/workspace/sgrande-delivery/.qa-evidence/151-menu-filters-sheet/scripts/152-check.mjs`
+- Medidas: `152-measure.mjs`
+- Prints: `.qa-evidence/151-menu-filters-sheet/shots/152-*.png` (celular claro e escuro, tablet deitado e em pé)
+- MP4 com legenda: `.qa-evidence/151-menu-filters-sheet/videos/152-folha-de-filtros-celular.mp4` (27 s)
+
+O `/ingredients` da API local recusa `environment` com 422 (delivery-api#1764). O teste tira o parâmetro por `context.route`, e o app continua mandando `environment=board`, como a aba de rede confirma.
+
+- **Cabeçalho:** voltar, campo e Filtros, sem trilha embaixo. O campo é o mesmo nó do DOM e continua com foco quando o Filtros aparece.
+- **Folha:**
+  - seções na ordem da spec, com a legenda "1× incluir · 2× excluir" e o campo de ingrediente;
+  - só as categorias com resultado aparecem, as demais ficam em "+ N outras";
+  - categoria de escolha única;
+  - ingrediente no ciclo com → sem → neutro;
+  - cinco ordenações, com "Mais vendidos" marcada e sem "Novidades".
+- **CTA:** "Ver 3 resultados" leva a 3 na lista aplicada, e o endereço ganha `category_id`. Aplicar sem mudança não empilha histórico.
+- **Saídas e foco:** Esc, toque fora e Cancelar descartam a seleção pendente, e o foco volta ao Filtros.
+- **Pastilha e limpeza:** a pastilha diz "Filtros — 3 aplicados". "Limpar tudo" zera os filtros e mantém o termo.
+- **Teto de ingredientes:** com dez "com", as chips neutras ficam desabilitadas.
+- **B1 conferido:** com bacon e mussarela o CTA dá 0. Na troca para queijo com calabresa, o CTA passa por "Ver 12" (o aplicado) e chega a "Ver 2", sem nunca mostrar o 0 nem a faceta de bacon.
+- **Ordenação fora da lista:** `sort=newest` vira `sort=best_selling`, sem pastilha.
+- **Ofertas:** chegam com "Só promoções" e "Maior desconto" marcados, e "Limpar tudo" tira os dois.
+- **Medidas contra o artboard:**
+  - Batem: espaço de 12 entre voltar, campo e Filtros; voltar 44; campo 52; Filtros 52, em pílula na cor da marca; título 22/800; "Limpar tudo" 13/700 com 44 de alvo; chips com 44 de altura, 13px e 16 de respiro lateral; campo de ingrediente 52; botões do rodapé com 52.
+  - Divergem:
+    - margem lateral do cabeçalho em 18, que já existia (`railPaddingInline`);
+    - raio da folha em 28, do `Sheet` do DS, que não se toca;
+    - no rodapé o Cancelar fica 147 contra 191 do CTA, porque o `flex` 1 / 1,5 reparte o espaço que sobra depois do respiro interno de 26 dos botões, e não a largura toda.
+- **Console:** fora o `connect_error` do socket (o `delivery-socket-api` não estava de pé), nada.
+
+### O que NÃO foi verificado
+
+- Leitor de tela de verdade. O nome acessível e o `aria-pressed` foram conferidos pela árvore de acessibilidade do Playwright.
+- O contraste do "Limpar tudo" habilitado no claro, que continua como follow-up.
+
+### Verificação
+
+- `npx next typegen && npx tsc --noEmit`: sem erros.
+- `npx eslint src app scripts`: sem erros.
+- `next build` com as vars de restaurante: concluiu, todas as rotas geradas.
+- `git status` não lista `src/theme/` nem `src/components/ui/`.
+
+### Correções aplicadas em review
+
+- `filters/filters-metrics.ts`: saem `trigger.counterMinSize`, `trigger.counterPaddingInline`, `trigger.counterFontSize` e `chip.count`, que nada lia (a pastilha ficou no tamanho do `Chip` do DS).
+- `filters/TextAction.tsx`: `opacity: 0.5` no desabilitado vira `interactionOpacities.disabled`, o token do tema.
+- `filters/FiltersSheet.tsx`: a borda do cabeçalho usa `sheetMetrics.borderWidth` em vez de `1px` literal.
+- `search/search-sort.ts`: o comentário deixa de citar RF e issue (regra de comentário) e fica só com o porquê de "Novidades" não estar na lista.
+- Rodada 2: comentários novos acima de 120 colunas reescritos (`use-pending-count.ts`, `use-pending-filters.ts`, `FiltersChip.tsx`), e o import de `@/types/ingredient` em `IngredientChip.tsx` volta para antes dos relativos.
+
+### Correções do review (rodada 2)
+
+- **B1:** `usePendingCount` trocou o `keepPreviousData` por `placeholderData` inline. O dado anterior só vale quando a consulta anterior tem o mesmo termo e, com `editableCategory: false`, a mesma categoria (`searchPendingKeyFilters` em `services/search.ts` lê a chave). Fora desse escopo cai no `appliedSummary` (total e faceta da lista na tela), então o CTA nunca mostra número nem faceta de outro termo. O hook ganhou o parâmetro `editableCategory`.
+- **B2:** `.map()` separados em lista e item: `CategoryFacetChip`, `SortChip`, `IngredientChipList` (o `IngredientChip` recebe o ingrediente e `onCycle(id)`, sem closure no map) e `IngredientListStatus` (erro, carregando e vazio, no lugar do `renderBody`).
+- **Rascunho na saída:** `cancel` e `apply` não zeram mais o rascunho; `usePendingFilters` expõe `reset`, chamado no `onExited` do `Overlay`. Como rede de segurança, o `FiltersSheet` também chama `reset` quando `open` passa a `true` (ajuste durante o render), então reabrir sempre parte do aplicado mesmo se o `onExited` não vier. A folha deixa de piscar o recorte antigo durante a animação.
+- Preservadas as correções do revisor (métricas, `interactionOpacities.disabled`, `sheetMetrics.borderWidth`, comentário do `search-sort.ts`).
+- Verificação: `tsc`, `eslint` e `next build` limpos.
+
+## Follow-ups identificados em review
+
+- **Para a 154: gatilho com estado de abertura compartilhado.** `SearchFiltersControl` só tem de busca a altura e a superfície. Na 154, subir para `filters/FiltersControl` (`surface`, `appliedSummary`, `onApply`, `className`), em vez de nascer um `CategoryFiltersControl` quase idêntico.
+- **Para a 154, depois do merge com a 153: uma lista de ordenação e uma normalização.** A 153 criou `CategorySortOption`, com a mesma forma de `SortOption`, e normaliza o `sort` dentro de `parseCategoryFilters`. A 152 criou `SortOption` e `normalizeSort`. Unificar quando as duas estiverem na `feat/indoor-v2`.
+- **`visible-ingredients.ts` mora em `search/ingredients/`, mas só `filters/IngredientSection` o usa.** Mover para `filters/`.
+- **Ordem dos ingredientes na comparação de "nada mudou".** `buildSearchHref` respeita a ordem das listas: tirar A e devolver A gera `[B, A]` contra `[A, B]`. O `apply` navega para um recorte equivalente, empilha uma entrada no histórico e perde o cache. Ordenar as listas no href canônico, ou comparar como conjunto.
+- **Chip "com X" travada com dez "sem".** Pela RN-06 literal, a próxima parada (sem) está lotada, então a chip fica desabilitada e o cliente não consegue voltar X ao neutro pelo ciclo, só pelo "Limpar tudo". Levar ao dev se a chip deve pular direto para o neutro nesse caso.
+- **`fetchSearchPendingSummary` repete o mapeamento da faceta de `selectSearchResultsPage`.** Extrair um `selectCategoryFacets(meta)`.
+- **"Limpar tudo" em `surface.muted`, 13px.** Conferir no artboard se o desenho pede cor de marca (o client usa `brand.text`) e medir o contraste no claro.
+- **Já existia na base, não é da 152: letras digitadas antes da hidratação se perdem na entrada da busca.** No `next dev`, quem toca no campo e digita antes de o React hidratar perde o que digitou: "que" + "ijo" vira `q=ijo`. A hidratação zera o `input` controlado. A base (`feat/indoor-v2` @ `f4e7249`) reproduz isso 3 vezes em 3, e a 152 2 vezes em 3. Em produção a janela é bem menor, mas existe em aparelho lento. Levar ao dev.
+- **Proporção do rodapé.** O `flex: 1` / `1.5` reparte o espaço livre depois do respiro interno, e o Cancelar sai com 43% da largura, não 40%. O `flex: 1` já tem base 0, mas no `border-box` o respiro interno entra antes da divisão. Se o desenho pede 40/60 exato, a saída é largura em porcentagem que desconte o `gap`.
