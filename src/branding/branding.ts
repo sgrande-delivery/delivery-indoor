@@ -1,5 +1,5 @@
 import { BrandPalette, createBrandPalette, isHexColor } from 'src/theme/palette';
-import { App } from 'src/types/app';
+import { App, AppBrandBackground, appBrandBackgrounds } from 'src/types/app';
 import { Restaurant } from 'src/types/restaurant';
 
 export type BrandingSource = 'app' | 'restaurant' | 'default';
@@ -15,12 +15,20 @@ export interface Branding {
   title: string | null;
   description: string | null;
   logoThumbUrl: string | null;
+  /** O logo cheio: o do app, senão a imagem do restaurante. É o favicon e o logo do ícone composto (#146). */
+  logoUrl: string | null;
   coverDesktopUrl: string | null;
   coverMobileUrl: string | null;
+  iconBackground: AppBrandBackground;
+  splashBackground: AppBrandBackground;
   /** `false` só quando o app diz `online: false`; sem app (sem variável, 404, timeout) é `true`. */
   online: boolean;
   /** `true` só com `environment === 'test'`; ausente ou outro valor é produção. */
   testing: boolean;
+}
+
+function resolveBrandBackground(value: string | null | undefined): AppBrandBackground {
+  return appBrandBackgrounds.find(background => background === value) ?? 'auto';
 }
 
 function firstColor(...candidates: (string | null | undefined)[]): string | null {
@@ -59,8 +67,11 @@ export function createBranding(app: App | null, restaurant: Restaurant | null): 
     description: firstText(app?.description, restaurant?.description),
     // o slot da barra tem 36px: a miniatura da loja vem antes da imagem cheia, mas depois do logo do app
     logoThumbUrl: firstText(app?.logo_url, restaurant?.image?.imageThumbUrl, restaurant?.image?.imageUrl),
+    logoUrl: firstText(app?.logo_url, restaurant?.image?.imageUrl),
     coverDesktopUrl: firstText(app?.cover_desktop_url, restaurant?.cover?.imageUrl),
     coverMobileUrl: firstText(app?.cover_mobile_url, restaurant?.mobile_cover?.imageUrl),
+    iconBackground: resolveBrandBackground(app?.icon_background),
+    splashBackground: resolveBrandBackground(app?.splash_background),
     online: app?.online !== false,
     testing: app?.environment === 'test',
   };

@@ -2,7 +2,9 @@ export type AppKind = 'delivery' | 'mesa';
 
 export type AppEnvironment = 'test' | 'production';
 
-export type AppBrandBackground = 'auto' | 'white' | 'light' | 'dark';
+export const appBrandBackgrounds = ['auto', 'white', 'light', 'dark'] as const;
+
+export type AppBrandBackground = (typeof appBrandBackgrounds)[number];
 
 export interface App {
   id: string;
