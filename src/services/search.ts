@@ -3,7 +3,7 @@ import { ProductPageResponse } from '@/types/product-page';
 import { RelaxCandidate, relaxableFilters, SearchPendingSummary, SearchResultsPage } from '@/types/search';
 import { api } from './api';
 import { boardCatalogParams } from './catalog-environment';
-import { CATALOG_PAGE_LIMIT } from './menu';
+import { CATALOG_PAGE_LIMIT } from './catalog-paging';
 
 /** Só entra o que está presente: a rota recusa parâmetro desconhecido e valor fora da lista com 422. */
 export function searchPageParams(filters: SearchFilters, page: number) {
