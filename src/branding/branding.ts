@@ -17,6 +17,10 @@ export interface Branding {
   logoThumbUrl: string | null;
   coverDesktopUrl: string | null;
   coverMobileUrl: string | null;
+  /** `false` só quando o app diz `online: false`; sem app (sem variável, 404, timeout) é `true`. */
+  online: boolean;
+  /** `true` só com `environment === 'test'`; ausente ou outro valor é produção. */
+  testing: boolean;
 }
 
 function firstColor(...candidates: (string | null | undefined)[]): string | null {
@@ -57,6 +61,8 @@ export function createBranding(app: App | null, restaurant: Restaurant | null): 
     logoThumbUrl: firstText(app?.logo_url, restaurant?.image?.imageThumbUrl, restaurant?.image?.imageUrl),
     coverDesktopUrl: firstText(app?.cover_desktop_url, restaurant?.cover?.imageUrl),
     coverMobileUrl: firstText(app?.cover_mobile_url, restaurant?.mobile_cover?.imageUrl),
+    online: app?.online !== false,
+    testing: app?.environment === 'test',
   };
 }
 
