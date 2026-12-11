@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { styled } from '@mui/material/styles';
+import AppTestingBadge from '@/components/app-testing/AppTestingBadge';
 import { Icon, Skeleton } from '@/components/ui';
 import { fontFamilies, fontWeights, pxToRem, radii, typographyTokens } from '@/theme';
 import { tableTopBarMetrics as metrics } from './shell-metrics';
@@ -138,7 +139,12 @@ const TableTopBar: React.FC<TableTopBarProps> = ({ brand, table, tabs, activeTab
         ) : (
           <>
             {brand.logoUrl ? <Logo src={brand.logoUrl} alt="" /> : <LogoPlaceholder aria-hidden />}
-            {brand.name && <Name>{brand.name}</Name>}
+            {brand.name && (
+              <>
+                <Name>{brand.name}</Name>
+                <AppTestingBadge />
+              </>
+            )}
           </>
         )}
       </Brand>
