@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** (nenhuma)
-**Status:** pendente
+**Status:** shipped
 
 ## Objetivo
 
@@ -153,3 +153,71 @@ Sem suíte automatizada: a verificação é manual e reprodutível.
 ## Branch
 
 `task/153-category-url-state-best-selling`, cortada de `docs/151-menu-filters-sheet` (= `origin/feat/indoor-v2` @ `f4e7249` + a spec da #151) em 2026-12-11. O PR vai contra a `feat/indoor-v2`.
+
+## Implementação
+
+**Concluída em:** 2026-12-11
+
+### Camadas tocadas
+
+- Serviço: `src/services/catalog-paging.ts` (novo, `CATALOG_PAGE_LIMIT`), `src/services/menu.ts` (`fetchCategoryPage(categoryId, filters, page)` via `searchPageParams`; `fetchCategoryRail` com `sort=best_selling`), `src/services/search.ts` (só o import do limite).
+- Helper: `src/helpers/category-params.ts` (novo: `parseCategoryFilters`, `buildCategoryHref`, `withCategoryHref`, `hasCategoryFilters`, `categoryFiltersToSearch`). `search-params.ts` intocado.
+- Componentes: `src/components/category/category-sort.ts` (novo), `use-category-products.ts`, `MenuCategoryScreen.tsx`, `CategoryProductItem.tsx`.
+
+### Contratos consumidos
+
+- `GET /products/v2` com `category_id`, `sort`, `include_ingredients`/`exclude_ingredients`, `environment=board`, envelope v2 (já usado pela busca). Não conferi a rota na API além do que a busca já usa.
+
+### Variáveis de ambiente novas
+
+- Nenhuma.
+
+### Decisões que tomei por conta própria
+
+- `CATALOG_PAGE_LIMIT` foi para `src/services/catalog-paging.ts` para evitar o ciclo `menu.ts` <-> `search.ts`.
+- Tipo `CategorySortOption { sort; label }` declarado em `category-sort.ts`, como a task pede; a unificação com o `SortOption` da 152 fica para o merge.
+- A chave da lista é `['menu','category-products', categoryId, buildCategoryHref(...)]`; sem `placeholderData`.
+- O selo usa `renderItem` com comparação por `public_id` do primeiro produto; `CategoryProductList` e a grade do tablet intocados.
+- `clearFilters` faz `pushState` com `null` de estado (como `pushHref` da busca), preservando `product` via `withCategoryHref`.
+- `emptyCategoryFilters` exportado do helper, para a ação "Limpar filtros" (e a 154).
+
+### Desvios da task
+
+- Nenhum.
+
+### Verificação
+
+- `npx next typegen && npx tsc --noEmit`: limpo.
+- `npx eslint src app scripts`: limpo.
+- `next build` com as vars de restaurante: concluiu (a primeira tentativa caiu na falha intermitente da fonte do Google; `rm -rf .next` e repetir passou).
+- `git diff --stat` sem `src/theme/` nem `src/components/ui/`.
+
+### Validação no navegador (2026-12-11)
+
+Roteiro da seção `## Testes` contra a API local (8095, restaurante 1, mesa aberta `88d619b7-…`), Playwright com o Chromium do sistema: **20/20**. Script: `~/workspace/sgrande-delivery/.qa-evidence/151-menu-filters-sheet/scripts/153-check.mjs`. Prints em `.qa-evidence/151-menu-filters-sheet/shots/153-*.png`.
+
+- Pedido da lista com `sort=best_selling`, `category_id` da rota e `environment=board`. O `sort=newest` e o `category_id=999` do endereço são ignorados.
+- O selo aparece uma vez só, no primeiro produto. Some com "Menor preço", com ingrediente aplicado e na grade do tablet.
+- O rótulo conta a lista filtrada ("LANCHES · 4 ITENS" com tomate).
+- Vazio filtrado com a copy da spec. "Limpar filtros" volta a `/menu?category=4`, e o voltar do navegador retorna ao vazio.
+- Abrir e fechar a folha do produto com filtro preserva o recorte, sem `category` repetido. Trocar de categoria pela trilha abre sem filtro.
+- `history.pushState` de um recorte novo atualiza a lista e rola ao topo (1500 → 0), que é o caminho que a 154 vai usar.
+- A trilha da home pede `sort=best_selling`.
+- Respiro trilha → rótulo: 20px, como no artboard. Claro e escuro conferidos em print.
+- Os únicos erros de console são o `connect_error` do socket, porque o `delivery-socket-api` não estava de pé: ambiente, não código.
+
+### O que NÃO foi verificado
+
+- Tablet em pé e a medição do respiro rótulo → primeiro card contra o artboard. A medida automática pegou o contêiner da lista, não o card.
+- MP4: a task não tem fluxo de interação além do "Limpar filtros", e os prints cobrem os estados.
+
+### Correções aplicadas em review
+
+- `src/components/category/use-category-products.ts`: o comentário do `flattenUniqueProducts` ainda dava "produto publicado" como o motivo do dedupe, que era o motivo da ordem `newest`. Agora vale para qualquer ordem: uma venda que fecha ou um produto publicado entre uma página e outra.
+- `src/services/menu.ts`: os imports por alias tinham ficado no meio dos relativos. Agora os alias vêm antes e os relativos depois, como no resto de `src/services/`.
+
+## Follow-ups identificados em review
+
+- **O selo "Nº 1 MAIS VENDIDO" afirma algo falso em categoria sem venda na janela.** Quando nenhum produto da categoria tem venda concluída nos últimos 30 dias, o `best_selling` da `delivery-api` cai para `created_at desc` (`ProductEngineeringRepository::applyBestSellingSort`, em `origin/master`). O selo então sai no produto mais novo, que não vendeu nada. A RN-11 aceita isso de propósito, porque o selo sai da posição e o `ProductSummary` não traz a quantidade vendida. A decisão é do PO: aceitar como está, ou pedir à API um sinal de "tem venda na janela" para o selo poder sumir.
+- **Para a 154: duas normalizações de `sort` com a mesma regra.** A 152 criou `normalizeSort(filters, options)` em `src/components/filters/sort-options.ts`, e o `parseCategoryFilters` faz a mesma coisa direto no código. Ao unificar `CategorySortOption` com `SortOption` (os dois têm a mesma forma, `{ sort; label }`), troque o `.some(...)` pelo `normalizeSort(..., categorySortOptions)`.
+- **Para a 154: `categoryFiltersToSearch` espalha o objeto inteiro.** O `{ ...emptySearchFilters, ...filters, ... }` carregaria `term` e `onlyOffers` se alguém passasse um `SearchFilters` (o TS aceita, porque o tipo é mais largo), e os dois iriam parar no pedido. Hoje ninguém passa. Se a seleção pendente da 154 chegar ali, troque o spread por uma escolha explícita dos três campos.

@@ -82,8 +82,8 @@ Medido na `task/143-v2-app-testing-notice` @ `7547dd8`, que é a `feat/indoor-v2
 
 | # | Task | Issue | Arquivo | Depende de | Status |
 |---|------|-------|---------|------------|--------|
-| 01 | Folha de filtros e o botão Filtros na busca: `src/components/filters/`, seções, contagem pendente com faceta, aposentar a trilha e o seletor da #67 | [#152](https://github.com/sgrande-delivery/delivery-indoor/issues/152) | [152-search-filters-sheet.md](./tasks/152-search-filters-sheet.md) | — | pendente |
-| 02 | Estado da categoria no endereço e ordem padrão "mais vendidos": recorte por `useSearchParams`, `buildCategoryHref`, `sort` na lista e na trilha da home, selo nº 1, vazio filtrado | [#153](https://github.com/sgrande-delivery/delivery-indoor/issues/153) | [153-category-url-state-best-selling.md](./tasks/153-category-url-state-best-selling.md) | — | pendente |
+| 01 | Folha de filtros e o botão Filtros na busca: `src/components/filters/`, seções, contagem pendente com faceta, aposentar a trilha e o seletor da #67 | [#152](https://github.com/sgrande-delivery/delivery-indoor/issues/152) | [152-search-filters-sheet.md](./tasks/152-search-filters-sheet.md) | — | shipped |
+| 02 | Estado da categoria no endereço e ordem padrão "mais vendidos": recorte por `useSearchParams`, `buildCategoryHref`, `sort` na lista e na trilha da home, selo nº 1, vazio filtrado | [#153](https://github.com/sgrande-delivery/delivery-indoor/issues/153) | [153-category-url-state-best-selling.md](./tasks/153-category-url-state-best-selling.md) | — | shipped |
 | 03 | Filtros na trilha da categoria: `leading` no `MenuCategoryRail`, a folha com a descrição da categoria, pastilha, rolagem ao topo | [#154](https://github.com/sgrande-delivery/delivery-indoor/issues/154) | [154-category-rail-filters.md](./tasks/154-category-rail-filters.md) | 01 (#152), 02 (#153) | pendente |
 
 Status: `a especificar` → `pendente` → `executada` → `shipped`.
@@ -103,3 +103,19 @@ Nenhuma nova. Tudo foi conferido na `delivery-api` `origin/master` @ `c4be13d7d`
 - `GET /products/v2` aceita `category_id`, `sort`, `only_offers`, `include_ingredients[]` e `exclude_ingredients[]` juntos (`app/Modules/Product/Request/Client/V2/SearchProductsRequest.php`).
 - A faceta de categoria ignora o próprio filtro (`ProductEngineeringRepository::countByCategory`, `withoutCategory()`).
 - O `environment` em `/products/v2` é a [delivery-api#1626](https://github.com/sgrande-delivery/delivery-api/issues/1626), fechada em 2026-11-25. Esta spec não remediu o 422 em produção que a #80 registrou em 2026-11-24.
+
+**Pendência que já existia antes desta feature e afeta a seção Ingredientes:** `GET /ingredients` recusa `environment` com 422 na `master` da `delivery-api` (`GetIngredientsRequest`, lista fechada `['q', 'limit']`). O app de mesa manda o parâmetro desde a #67 (`src/services/ingredients.ts`). Quem abre o parâmetro é a [delivery-api#1764](https://github.com/sgrande-delivery/delivery-api/issues/1764), ainda aberta quando conferida em 2026-12-11. Até ela subir, a seção Ingredientes da folha mostra o estado de erro em produção. Pela regra do `CLAUDE.md` ("contrato escrito é contrato para implementar"), a tela é construída contra o contrato, e o aviso de ordem de deploy fica aqui.
+
+## Aprendizados que valem para as próximas tasks
+
+- **Validar com mesa aberta (`?session=`).** Sem mesa, toda carga abre em "Mesa não identificada", e o "Ver o cardápio" leva à **home**, perdendo o recorte do endereço. O roteiro da 153 usou a mesa `88d619b7-…` do restaurante 1 local.
+- **`/ingredients` com `environment` dá 422 na API local e na `master`** (delivery-api#1764). Para exercitar a seção Ingredientes no navegador, o teste tira o parâmetro por `context.route` (`.qa-evidence/151-menu-filters-sheet/scripts/lib.mjs`, `stripIngredientsEnvironment`). O app não muda.
+- **O `Suspense` de `app/(menu)/layout.tsx` envolve só a `ProductSheet`, não a página.** O `useSearchParams` em `/menu` funciona porque a rota é dinâmica (`await searchParams` no server component). A task 153 dizia o contrário, e o review corrigiu.
+- **`history.pushState` atualiza o `useSearchParams` do Next 15.5** (o app router substitui o método). Conferido no navegador na 153: a lista da categoria troca e rola ao topo. É o caminho da 154.
+- **O `innerText` aplica `text-transform`.** Rótulo em caixa alta pelo CSS chega em caixa alta ao script, então compare sem diferenciar maiúsculas.
+- **O "1 Issue" do overlay de dev do Next é o `connect_error` do socket** quando o `delivery-socket-api` não está de pé. É ambiente, não regressão.
+- **O `best_selling` da API cai para `created_at desc` em categoria sem venda nos últimos 30 dias.** O selo "Nº 1 MAIS VENDIDO" então sai no produto mais novo. Está registrado como follow-up da 153, e a decisão é do PO.
+- **No `next dev`, tecla digitada antes da hidratação se perde.** O `input` controlado é zerado quando o React hidrata ("que" + "ijo" vira `q=ijo`). O defeito já existia na base e está como follow-up da 152. Nos roteiros, espere o nó ganhar a fibra do React (`hydrated` em `lib.mjs`) antes de digitar ou clicar.
+- **O selo "1 Issue" do overlay de dev do Next cobre o canto inferior esquerdo, onde fica o "Cancelar" da folha, e intercepta o clique.** Um `<style>` injetado some na hidratação, porque o React é dono do `<html>`. O teste esconde o `nextjs-portal` por estilo inline.
+- **Botão que se desabilita no próprio toque ("Limpar tudo") manda o foco para o `body`.** O `FocusTrap` do MUI o devolve ao diálogo em até 50 ms. Um Esc no mesmo instante cai fora do diálogo, então dê uma pausa curta no roteiro antes do Esc.
+- **`flex: 1` / `1.5` no `border-box` reparte o espaço livre depois do respiro interno dos botões.** O rodapé da folha sai com 43/57, não 40/60. Meça antes de afirmar que a proporção bate.
