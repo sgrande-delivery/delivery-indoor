@@ -5,6 +5,7 @@ import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter';
 import ClientErrorReporter from '@/components/error/client-error-reporter';
 import App from 'src/App';
 import { bricolageGrotesque, sora } from 'src/fonts';
+import { BRAND_FAVICON_PATH } from 'src/branding/favicon';
 // Import direto do módulo puro, e não do barrel src/theme: o barrel arrasta createTheme e components,
 // que dependem de @mui/material, para o grafo deste server component.
 import { COLOR_SCHEME_ATTRIBUTE, DEFAULT_COLOR_SCHEME_MODE } from 'src/theme/color-scheme';
@@ -13,7 +14,7 @@ import 'src/styles/global.css';
 
 const PLATFORM_ANALYTICS_ID = 'G-287R3N6K2F';
 
-export const metadata: Metadata = { icons: { icon: '/images/favicon.png' } };
+export const metadata: Metadata = { icons: { icon: BRAND_FAVICON_PATH } };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
