@@ -4,6 +4,8 @@
 **Issue da feature:** [#146](https://github.com/sgrande-delivery/delivery-indoor/issues/146)
 **Branch de trabalho:** uma por task (`task/<id>-<slug>`). A task 01 sai da `master`, e as tasks 02 e 03 saem da `feat/indoor-v2`.
 
+**Evidências:** `~/workspace/sgrande-delivery/.qa-evidence/146-indoor-app-favicon/evidencias/` (um quadro por task, os PNG brutos e os scripts que os refazem).
+
 ## Abordagem técnica
 
 A referência é o `delivery-client` na `origin/master` (`226c7e9f`), que absorveu a `feat/app-v2` no corte. Os arquivos de lá que importam:
@@ -48,7 +50,7 @@ A referência é o `delivery-client` na `origin/master` (`226c7e9f`), que absorv
 ### Task 03 — `feat/indoor-v2`: ícone composto, `apple-touch-icon` e manifest
 
 - **Port do pipeline do client para `src/components/pwa/`**, nos mesmos caminhos e nomes (RN-11 da spec): `BrandIcon.tsx`, `icon-background.ts`, `brand-field.ts`, `brand-background.ts` (só `resolveFixedBackground` e `resolveSplashBackground`), `render-png.ts` e `pwa-assets.ts` (só a parte de ícone). O `fnv1a` entra com o nome do client. Como a v2 não tem `src/components/open-graph/`, a task decide se ele fica em `pwa-assets.ts` ou num módulo próprio e registra a escolha. As dependências de tema já existem na v2: `resolveScaleBrandTones`, `resolveScaleSurfaces`, `resolveScaleChrome` e `resolveSplashInk` (`src/theme/brand-scale.ts`), `rgbToOklch` (`src/theme/oklch.ts:28`), `toRgb` (`src/theme/palette.ts:52`) e `resolveTenantPrimaryColor` (`src/branding/branding.ts`).
-- **Tokens.** `pwaIconSizes`, `pwaIconPurposes` e `pwaIconMetrics` entram em `src/theme/component-tokens.ts`, com os valores do client (RN-04).
+- **Tokens.** `pwaIconSizes`, `pwaIconPurposes` e `pwaIconMetrics` **já existiam** em `src/theme/component-tokens.ts` da v2 (commit `e18a1cd`), com os valores do client (RN-04). A premissa original de que eles faltavam estava errada (ver "Aprendizados").
 - **`app/pwa-icon/route.tsx` (novo).** Tradução direta da rota do client, lendo o `loadBoot` da 02. A rota responde 400 para tamanho ou propósito inválido.
 - **`app/manifest.webmanifest/route.ts` (novo).** Os campos seguem a decisão pendente 3 da spec. Os ícones usam `createPwaIconPath` com a versão (`?v=`), porque o manifest é dinâmico. Não leva o `?rid=` do client (RN-08 da #112).
 - **`app/layout.tsx`.** O `metadata` ganha `icons.apple: '/pwa-icon?size=180&purpose=any'` e `manifest: '/manifest.webmanifest'`. O `apple-touch-icon` vai sem versão, porque o `<head>` é estático (decisão pendente 1).
@@ -65,9 +67,9 @@ A referência é o `delivery-client` na `origin/master` (`226c7e9f`), que absorv
 
 | # | Task | Issue | Arquivo | Depende de | Status |
 |---|------|-------|---------|------------|--------|
-| 01 | `master`: favicon com a marca do app e arte nova da plataforma no favicon e no carregamento | [#147](https://github.com/sgrande-delivery/delivery-indoor/issues/147) | [147-app-favicon-branding.md](./tasks/147-app-favicon-branding.md) | — | executada |
+| 01 | `master`: favicon com a marca do app e arte nova da plataforma no favicon e no carregamento | [#147](https://github.com/sgrande-delivery/delivery-indoor/issues/147) | [147-app-favicon-branding.md](./tasks/147-app-favicon-branding.md) | — | shipped |
 | 02 | `feat/indoor-v2`: marca lida no servidor, favicon com a marca do app e arte nova da plataforma | [#148](https://github.com/sgrande-delivery/delivery-indoor/issues/148) | [148-v2-app-favicon-branding.md](./tasks/148-v2-app-favicon-branding.md) | — | shipped |
-| 03 | `feat/indoor-v2`: ícone composto (`/pwa-icon`), `apple-touch-icon` e manifest | [#149](https://github.com/sgrande-delivery/delivery-indoor/issues/149) | [149-v2-pwa-icon-manifest.md](./tasks/149-v2-pwa-icon-manifest.md) | 02 | pendente |
+| 03 | `feat/indoor-v2`: ícone composto (`/pwa-icon`), `apple-touch-icon` e manifest | [#149](https://github.com/sgrande-delivery/delivery-indoor/issues/149) | [149-v2-pwa-icon-manifest.md](./tasks/149-v2-pwa-icon-manifest.md) | 02 | shipped |
 
 Status: `a especificar` → `pendente` → `executada` → `shipped`.
 
@@ -88,6 +90,9 @@ O `delivery-client` é fonte de arquivo, e não dependência de deploy. A arte (
 - **Proxy de QA para marca lida no servidor:** `~/workspace/sgrande-delivery/.qa-evidence/146-indoor-app-favicon/proxy.mjs` (`node proxy.mjs <porta>`). Ele fica entre o app e a API local e troca o caso sem reiniciar o app, por `GET /__case?apps=png|jpg|null|url404|html|webp|app404|app500&rest=pass|noimage|500`. O `page.route` do Playwright não alcança leitura de servidor (`_document`, rotas de ícone).
 - **Rota que serve bytes do tenant pela origem do app leva `content-security-policy` com `sandbox` e `x-content-type-options: nosniff`** (review da #148). A `delivery-api` aceita SVG no logo do app sem higienizar (`UploadAppLogoRequest.php:20`). Antes da correção, um SVG com `<script>` aberto direto em `/brand-favicon` rodava na origem do app, com acesso ao `localStorage`, onde está o carrinho. O client não tem esse risco, porque o favicon de lá aponta para o S3. A resposta 200 do `/brand-favicon` leva `default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox`. O `/pwa-icon` da #149 renderiza PNG e não repassa o SVG, mas vale conferir que nenhuma rota nova devolve os bytes do tenant crus.
 - **`/restaurants` sem timeout no servidor** (follow-up da #148). Com a API travada sem recusar a conexão, o `/brand-favicon` espera até o limite da função e responde 504 da plataforma, não o 307. O client se comporta igual. O `/pwa-icon` da #149 herda o mesmo comportamento pelo `loadBoot`.
+- **Logo com dimensão gigante dentro dos 2 MiB** (follow-up da #149, causa na `delivery-api`). O teto do `load-brand-image` limita bytes, não pixels, e o resvg decodifica o raster inteiro. Um PNG de 12000×12000 com 581 KB levou o `next-server` a 1,35 GB de RSS. O lugar da correção é o `UploadAppLogoRequest::validateDimensions` da API, que tem mínimo de 256×256 e nenhum máximo. O client tem o mesmo comportamento.
+- **O Satori descarta em silêncio imagem que não decodifica** (follow-up da #149). Com `icon_background` fixo, um logo corrompido sai como um quadrado do fundo, sem logo, e a segunda tentativa do `renderPng` não dispara. Com `auto`, cai na primária.
+- **Premissa de "não existe" se confere sem `| head`** (execução da #149). A spec e o plan diziam que os tokens de PWA faltavam na v2. Mas o grep que sustentou isso tinha `| head`, que cortou os resultados de `pwaIcon` no `component-tokens.ts`, que tem 5.676 linhas. Eles vieram no `e18a1cd`, com o DS vendorado. Antes de afirmar ausência em spec ou task, rode o grep sem truncar, ou com `-c`.
 - **`git grep` não vê arquivo não rastreado.** Antes do commit, o critério dos literais (`images/favicon.png`, `images/logo192`) se confere com `grep -rn` em `src/`, `app/` e `pages/`.
 
 ## Riscos conhecidos

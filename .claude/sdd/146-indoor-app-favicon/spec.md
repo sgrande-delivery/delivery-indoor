@@ -1,6 +1,6 @@
 # Spec — Favicon e ícone do app de mesa com a marca do app
 
-**Status:** rascunho
+**Status:** entregue — as 3 tasks shipped, com PR aberto. A instalação em aparelho real (iOS e Android) e o cache na CDN da Vercel não foram verificados.
 **Criada em:** 2026-12-11
 **Escopo:** front-end (nenhum contrato novo; usa a rota `GET /api/client/apps/{id}` que já está em produção)
 **Issue:** [#146](https://github.com/sgrande-delivery/delivery-indoor/issues/146)

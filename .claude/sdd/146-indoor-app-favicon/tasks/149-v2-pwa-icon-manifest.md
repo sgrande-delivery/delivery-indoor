@@ -5,7 +5,7 @@
 **Tipo:** feature
 **Repo:** delivery-indoor
 **Depende de:** 148
-**Status:** pendente
+**Status:** shipped
 
 ## Objetivo
 
@@ -116,16 +116,16 @@ Este repo não tem suíte automatizada. Roteiro reprodutível:
 
 ## Critérios de aceitação
 
-- [ ] `/pwa-icon?size=<180|192|512>&purpose=any` e `?size=512&purpose=maskable` respondem PNG do tamanho pedido, sem pixel transparente.
-- [ ] No `maskable`, o logo cabe no quadrado central de 56,6%. No `any`, cabe nos 80%.
-- [ ] O fundo segue o `icon_background`: `white` é `#FFFFFF`, `light` é o tom `soft`, `dark` é o `strong`, e `auto` é o campo sondado. Sem logo, o ícone é só a primária, nunca o logo da plataforma.
-- [ ] `size` ou `purpose` inválido responde 400. Logo inválido ou API fora do ar responde PNG, nunca 500.
-- [ ] `/manifest.webmanifest` traz 192 e 512 `any` e 512 `maskable` em entradas separadas e versionadas, mais `start_url: "/"`, sem `orientation`, `shortcuts` nem `screenshots`, e com `content-type: application/manifest+json`.
-- [ ] O `<head>` de `/`, `/menu` e `/board` tem um `<link rel="icon">`, um `apple-touch-icon` de 180 e um `<link rel="manifest">`.
-- [ ] As três rotas (`/brand-favicon`, `/pwa-icon` e `/manifest.webmanifest`) respondem `cache-control: public, max-age=0, s-maxage=60`.
-- [ ] A tabela de rotas do `next build` mantém cada página no mesmo modo da base, e o layout continua sem `generateMetadata` e sem `dynamic`.
-- [ ] `npx tsc --noEmit` sem erros e `npx eslint src app scripts` sem erro.
-- [ ] `npx next build` concluindo com as vars de restaurante injetadas.
+- [x] `/pwa-icon?size=<180|192|512>&purpose=any` e `?size=512&purpose=maskable` respondem PNG do tamanho pedido, sem pixel transparente.
+- [x] No `maskable`, o logo cabe no quadrado central de 56,6%. No `any`, cabe nos 80%.
+- [x] O fundo segue o `icon_background`: `white` é `#FFFFFF`, `light` é o tom `soft`, `dark` é o `strong`, e `auto` é o campo sondado. Sem logo, o ícone é só a primária, nunca o logo da plataforma.
+- [x] `size` ou `purpose` inválido responde 400. Logo inválido ou API fora do ar responde PNG, nunca 500.
+- [x] `/manifest.webmanifest` traz 192 e 512 `any` e 512 `maskable` em entradas separadas e versionadas, mais `start_url: "/"`, sem `orientation`, `shortcuts` nem `screenshots`, e com `content-type: application/manifest+json`.
+- [x] O `<head>` de `/`, `/menu` e `/board` tem um `<link rel="icon">`, um `apple-touch-icon` de 180 e um `<link rel="manifest">`.
+- [x] As três rotas (`/brand-favicon`, `/pwa-icon` e `/manifest.webmanifest`) respondem `cache-control: public, max-age=0, s-maxage=60`.
+- [x] A tabela de rotas do `next build` mantém cada página no mesmo modo da base, e o layout continua sem `generateMetadata` e sem `dynamic`.
+- [x] `npx tsc --noEmit` sem erros e `npx eslint src app scripts` sem erro.
+- [x] `npx next build` concluindo com as vars de restaurante injetadas.
 
 ## Fora de escopo
 
@@ -137,4 +137,59 @@ Este repo não tem suíte automatizada. Roteiro reprodutível:
 
 ## Branch
 
-`task/149-v2-pwa-icon-manifest`, base sugerida: `task/148-v2-app-favicon-branding` (a #148 ainda não terá sido mergeada).
+`task/149-v2-pwa-icon-manifest`, cortada de `task/148-v2-app-favicon-branding` (`766a2d2`, PR #150 aberto contra `feat/indoor-v2` e ainda não mergeado) em 2026-12-11, no checkout principal. O PR desta task vai contra `task/148-v2-app-favicon-branding` enquanto a #150 não mergear.
+
+## Implementação
+
+**Concluída em:** 2026-12-11
+
+### Camadas tocadas
+
+- Rotas: `app/pwa-icon/route.tsx` e `app/manifest.webmanifest/route.ts` (novas); `app/layout.tsx` (`icons.apple` e `manifest`, `metadata` continua estático).
+- `src/components/pwa/`: `BrandIcon.tsx`, `brand-field.ts`, `icon-background.ts` e `render-png.ts` literais (o `render-png` com `s-maxage=60`); `brand-background.ts` só com `resolveFixedBackground` e `resolveSplashBackground`; `pwa-assets.ts` só com a parte de ícone.
+- `src/helpers/fnv1a.ts` (novo) e `src/branding/favicon.ts` (ganha `APPLE_TOUCH_ICON_PATH`).
+
+### Contratos consumidos
+
+- `loadBoot()` e `loadBrandImage` da #148; nenhum contrato novo de API.
+
+### Variáveis de ambiente novas
+
+- Nenhuma.
+
+### Decisões que tomei por conta própria
+
+- **Os tokens `pwaIconSizes`, `pwaIconPurposes` e `pwaIconMetrics` já existiam** em `src/theme/component-tokens.ts` da v2 (vieram no `e18a1cd`, "traz o design system do delivery-client"), com os mesmos valores do client. Não acrescentei nada ali; a task dizia que não existiam.
+- **`fnv1a`** fica em `src/helpers/fnv1a.ts`, módulo puro, e o `pwa-assets.ts` o importa.
+- **`APPLE_TOUCH_ICON_PATH`** fica em `src/branding/favicon.ts`, ao lado do `BRAND_FAVICON_PATH`, porque o layout já importa de lá sem puxar `@mui/material` nem o `brand-field` (`node:zlib`).
+- O manifest declara `runtime = 'nodejs'` por simetria com as outras rotas; não era exigido.
+
+### Como testar
+
+1. `NEXT_PUBLIC_API=<proxy>/api/client/ NEXT_PUBLIC_APP_ID=qa ... npx next build && npx next start -p 3472`, com o proxy de QA com o parâmetro `bg` (`.qa-evidence/146-indoor-app-favicon/149/proxy-bg.mjs`).
+2. `curl localhost:3472/pwa-icon?size=512&purpose=maskable`, `curl localhost:3472/manifest.webmanifest | jq`, e o `<head>` de `/`, `/menu` e `/board?session=...`.
+3. Medida dos PNG: `.qa-evidence/146-indoor-app-favicon/149/measure.py`; resultados em `measure.txt`, `falhas-manifest.txt`, `head-cache.txt` e `chromium.txt`.
+
+### Resultados
+
+- tsc e eslint sem erro; `next build` ok; tabela de rotas igual à base, mais `ƒ /pwa-icon` e `ƒ /manifest.webmanifest`.
+- 180/192/512 `any` e 512 `maskable` em `white`, `light`, `dark`, `auto` (PNG e JPEG) e sem logo: tamanho certo, alpha 255 em todo pixel, nenhum pixel fora do quadrado central que não seja o campo. Cantos: `#FFFFFF`, `#FFDBCC`, `#8B2200`, `#FFFFFF` (auto, candidato 0) e `#F4744F` sem logo (sem nenhum pixel de logo).
+- `size=100`, `purpose=foo` e `purpose=x`: 400. Logo 404 e `text/html`: PNG com a primária. `/apps` e `/restaurants` em 500, e app 404: PNG `#FF5A1F` (cor padrão), nunca 500.
+- Manifest: três ícones separados com `?v=`, `v` muda com `logo_url` e com `icon_background`, sem `orientation`, `application/manifest+json`. `Page.getAppManifest` sem erros; ícones 200 `image/png`.
+- `<head>` das três rotas: um `icon`, um `apple-touch-icon`, um `manifest`. As três rotas respondem `public, max-age=0, s-maxage=60`.
+
+### O que NÃO foi verificado
+
+- iOS e Android reais (máscara adaptativa, instalação).
+- Mesa aberta no app instalado (`start_url: /` abre sem mesa, como na `master`).
+- Deploy na Vercel (CDN e `s-maxage`).
+
+### Correções aplicadas em review
+
+- Nenhuma. O port bate com o client e nada pontual pedia correção.
+
+## Follow-ups identificados em review
+
+- **Logo raster de dimensão gigante dentro dos 2 MiB** (baixa, paridade com o client). O teto do `load-brand-image` limita o arquivo, não os pixels: o Satori/resvg decodifica o logo inteiro antes de reduzir. Medido na review com um PNG RGBA de 12000×12000 e 581 KB servido pelo proxy: o `next-server` foi a 1,35 GB de RSS, que a memória wasm não devolve, e o ícone levou 3,3 s com `white` e 6,3 s com `auto` (duas sondagens e a renderização final). Mesmo assim ele respondeu 200 PNG. Com 16000² ou mais, a tendência é estourar a memória da função antes do `catch`. Só o gestor da loja põe esse arquivo, e só no ícone da própria loja. Mas qualquer parâmetro extra na query fura o `s-maxage`. O lugar natural da correção é a `delivery-api`: o `UploadAppLogoRequest::validateDimensions` tem mínimo de 256×256 e nenhum máximo. A alternativa local, ler a largura e a altura do IHDR ou do SVG no `load-brand-image`, se afasta do client (RN-11).
+- **Logo que baixa com tipo aceito mas não decodifica, com `icon_background` fixo, sai como um quadrado vazio do campo fixo** (baixa, paridade com o client). Medido com um PNG corrompido e com um SVG malformado, os dois com `content-type` válido. O Satori descarta a imagem em silêncio, então o `renderPng` não chega à segunda tentativa. Com `auto`, a sondagem não acha tinta e cai na primária, como manda a RN-05. Com `white`, sai um ícone todo branco (`#FFFFFF`, `nonFieldPx=0`); com `light` e `dark`, um quadrado do tom fixo, sem logo. A RN-07 não lista esse caso, porque cobre logo que não baixa, logo acima do teto e tipo fora da lista. Se valer, o `load-brand-image` passa a conferir a assinatura dos bytes (PNG, JPEG, GIF ou `<svg`) antes de devolver o data URL.
+- Evidências da review: `~/workspace/sgrande-delivery/.qa-evidence/146-indoor-app-favicon/149/review/` (o `proxy.mjs` ganhou os casos `svg`, `garbage` e `bomb`; o `bomb.png` ficou fora da pasta).
