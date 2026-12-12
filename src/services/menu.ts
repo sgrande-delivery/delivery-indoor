@@ -1,13 +1,13 @@
+import { CATEGORY_DEFAULT_SORT } from '@/components/category/category-sort';
+import { CategoryFilters, categoryFiltersToSearch } from '@/helpers/category-params';
 import { MenuCategory } from '@/types/menu-category';
 import { ProductPage, ProductPageResponse } from '@/types/product-page';
 import { api } from './api';
 import { boardCatalogParams } from './catalog-environment';
+import { searchPageParams } from './search';
 
 // A trilha é vitrine: dez cards sustentam a rolagem horizontal sem virar catálogo. O resto está a um "Ver todos".
 export const CATEGORY_RAIL_LIMIT = 10;
-
-// Múltiplo de 2 e de 3: enche a grade do tablet sem linha manca.
-export const CATALOG_PAGE_LIMIT = 24;
 
 export async function fetchCategories(): Promise<MenuCategory[]> {
   const response = await api.get<{ data: MenuCategory[] }>('/categories/v2', { params: boardCatalogParams({}) });
@@ -34,19 +34,23 @@ export function selectProductPage(payload: ProductPageResponse): ProductPage {
   return { data: payload.data, meta: { total, per_page, current_page, last_page, has_more } };
 }
 
-/** Sem `sort`: vale o `newest` da rota. */
-export async function fetchCategoryPage(categoryId: number, page: number): Promise<ProductPage> {
+/** A ordem padrão é `best_selling` (RN-10 da #151): a trilha da home segue a mesma. */
+export async function fetchCategoryPage(
+  categoryId: number,
+  filters: CategoryFilters,
+  page: number
+): Promise<ProductPage> {
   const response = await api.get<ProductPageResponse>('/products/v2', {
-    params: boardCatalogParams({ category_id: categoryId, page, limit: CATALOG_PAGE_LIMIT }),
+    params: searchPageParams(categoryFiltersToSearch(categoryId, filters), page),
   });
 
   return selectProductPage(response.data);
 }
 
-/** A página 1 da categoria com os filtros e a ordem de `fetchCategoryPage`: a trilha é o começo da listagem. */
+/** A página 1 da categoria sem filtro, em `best_selling` como `fetchCategoryPage`: a trilha é o começo do "Ver todos". */
 export async function fetchCategoryRail(categoryId: number): Promise<ProductPage> {
   const response = await api.get<ProductPageResponse>('/products/v2', {
-    params: boardCatalogParams({ category_id: categoryId, limit: CATEGORY_RAIL_LIMIT }),
+    params: boardCatalogParams({ category_id: categoryId, sort: CATEGORY_DEFAULT_SORT, limit: CATEGORY_RAIL_LIMIT }),
   });
 
   return selectProductPage(response.data);

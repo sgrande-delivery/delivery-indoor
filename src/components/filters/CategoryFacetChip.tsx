@@ -1,22 +1,23 @@
 'use client';
 
 import React from 'react';
-import MenuCategoryChip from '@/components/menu/MenuCategoryChip';
 import { SearchFacetCategory } from '@/types/product-page';
+import FilterChip from './FilterChip';
 
 export interface CategoryFacetChipProps {
   facet: SearchFacetCategory;
   isSelected: boolean;
-  /** Tocar na selecionada a tira (`null`). */
+  /** Tocar na marcada a tira (`null`). */
   onSelect: (categoryId: number | null) => void;
 }
 
 const CategoryFacetChip: React.FC<CategoryFacetChipProps> = ({ facet, isSelected, onSelect }) => {
   return (
-    <MenuCategoryChip
-      padding="sm"
+    <FilterChip
       label={facet.name}
       count={facet.count}
+      aria-label={`${facet.name}, ${facet.count} ${facet.count === 1 ? 'resultado' : 'resultados'}`}
+      tone={isSelected ? 'solid' : 'neutral'}
       selected={isSelected}
       onClick={() => onSelect(isSelected ? null : facet.id)}
     />

@@ -24,3 +24,9 @@ export interface SearchResultsPage {
   relaxed: RelaxCandidate[];
   categoryFacets: SearchFacetCategory[];
 }
+
+/** O que a folha de filtros lê de uma consulta: o total do recorte e as categorias que ele alcança. */
+export interface SearchPendingSummary {
+  total: number;
+  categoryFacets: SearchFacetCategory[];
+}

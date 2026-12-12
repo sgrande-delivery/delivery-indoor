@@ -4,7 +4,9 @@ import React, { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import MenuScreenLayout from '@/components/menu/MenuScreenLayout';
 import { useMenuScreenScroller } from '@/components/menu/menu-scroller';
+import { normalizeSort } from '@/components/filters/sort-options';
 import { hasActiveSearch, parseSearchFilters, searchParamsToSource } from '@/helpers/search-params';
+import { searchSortOptions } from './search-sort';
 import SearchEntry from './SearchEntry';
 import SearchHeader from './SearchHeader';
 import SearchTermField from './SearchTermField';
@@ -18,7 +20,10 @@ import { useSearchResultsView } from './use-search-results-view';
  */
 const SearchPage: React.FC = () => {
   const params = useSearchParams();
-  const filters = useMemo(() => parseSearchFilters(searchParamsToSource(params)), [params]);
+  const filters = useMemo(
+    () => normalizeSort(parseSearchFilters(searchParamsToSource(params)), searchSortOptions),
+    [params]
+  );
   const isActive = hasActiveSearch(filters);
   const [startsOnEntry] = useState(!isActive);
   const navigation = useSearchNavigation(filters);
@@ -32,8 +37,8 @@ const SearchPage: React.FC = () => {
         <>
           <SearchHeader>
             <SearchTermField term={filters.term ?? ''} autoFocus={startsOnEntry} onTermChange={navigation.setTerm} />
+            {isActive && view.filters}
           </SearchHeader>
-          {isActive && view.controls}
           {isActive && view.band}
         </>
       }

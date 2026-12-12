@@ -16,6 +16,8 @@ export interface MenuCategoryRailProps {
   /** Já visíveis (`selectVisibleCategories`). */
   categories: MenuCategory[];
   currentCategoryId: number | null;
+  /** O que abre a trilha, antes das categorias: o botão Filtros da categoria. */
+  leading?: React.ReactNode;
   /** A chip de busca do tablet. */
   trailing?: React.ReactNode;
 }
@@ -54,7 +56,7 @@ const Rail = styled('nav', {
  * As chips **navegam** (não alternam): cada uma é um `Link` para a listagem da categoria, e só a aberta leva
  * `current`. O contrato não traz ícone de categoria, e mapear nome para ícone no cliente seria inventar dado do tenant.
  */
-const MenuCategoryRail: React.FC<MenuCategoryRailProps> = ({ categories, currentCategoryId, trailing }) => {
+const MenuCategoryRail: React.FC<MenuCategoryRailProps> = ({ categories, currentCategoryId, leading, trailing }) => {
   // A trilha some só quando não há nada para mostrar: a chip de busca do tablet (`trailing`) sobrevive a uma loja sem
   // categoria visível.
   if (categories.length === 0 && trailing === undefined) {
@@ -63,6 +65,7 @@ const MenuCategoryRail: React.FC<MenuCategoryRailProps> = ({ categories, current
 
   return (
     <Rail aria-label={RAIL_LABEL} isEmpty={categories.length === 0}>
+      {leading}
       {categories.map(category => (
         <MenuCategoryChip
           key={category.id}
